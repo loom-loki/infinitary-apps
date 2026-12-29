@@ -12,6 +12,7 @@ import { textOf } from "@shared/cardHeadings";
 import { REVIEW_CAREFULLY_WORDS } from "@shared/vocabulary";
 import { parseDocument } from "htmlparser2";
 import { MOCK_MODEL_ID, MOCK_MODEL_LABEL, MOCK_PROVIDER_ID } from "../e2e/mockModels";
+import { allowCardsAnswered, raiseAllowCards } from "./phoneAllowFixture";
 import { clearPhoneCards } from "./phoneCrewCards";
 
 const seededCardIds = new WeakMap<Core, Map<string, string>>();
@@ -711,7 +712,7 @@ async function seedSwipeDiscardFixture(
  * `POST swipe-held-arrival`, `POST swipe-held-change`, `POST swipe-plan-fixture`, `GET swipe-plan-critique`,
  * `POST swipe-finding-fixture`, `GET swipe-finding-advice`, `POST swipe-careful-fixture`, `GET swipe-review-presses`,
  * `POST swipe-discard-fixture`, `POST swipe-discard-tall-fixture`, `POST swipe-strip-fixture`, `POST swipe-strip-rewrite`,
- * `POST swipe-stopped-note-fixture` and `GET swipe-decide-state` for the `cards-swipe` journey part.
+ * `POST swipe-stopped-note-fixture`, `POST allow-cards`, `GET allow-cards-answered` and `GET swipe-decide-state` for the `cards-swipe` journey part.
  */
 export async function phoneSwipeCommand(core: Core, route: string): Promise<unknown> {
   if (route === "POST swipe-decide-fixture") {
@@ -740,6 +741,8 @@ export async function phoneSwipeCommand(core: Core, route: string): Promise<unkn
   }
   if (route === "POST swipe-strip-fixture") return await seedSwipeStripFixture(core);
   if (route === "POST swipe-strip-rewrite") return rewriteSwipeStrip(core);
+  if (route === "POST allow-cards") return await raiseAllowCards(core);
+  if (route === "GET allow-cards-answered") return allowCardsAnswered(core);
   if (route === "POST swipe-plan-fixture") return await seedSwipePlanFixture(core);
   if (route === "POST swipe-stopped-note-fixture") return await seedSwipeStoppedNoteFixture(core);
   if (route === "GET swipe-plan-critique") return swipePlanCritique(core);
