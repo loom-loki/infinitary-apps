@@ -123,7 +123,7 @@ struct PhoneCardPane: View {
     /// A row of the Allow menu was picked here, and its reach line has not been laid out taller or shorter since.
     @State var allowPicked = false
     /// Counts each time a question on the card's face is to be shown at the card's end: laid out (showsWhole), brought
-    /// back (keepQuestion), or an Allow pick's reach line changed height (allowReach).
+    /// back (keepQuestion), or an Allow yes was picked (allowChoice, allowReach).
     @State var questionMoves = 0
     /// When that question is brought back (PhoneQuestionHold); an object, so a scroll's readings draw nothing.
     @State var questionHold = PhoneQuestionPlace()

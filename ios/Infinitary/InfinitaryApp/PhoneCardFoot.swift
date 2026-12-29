@@ -267,13 +267,19 @@ extension PhoneCardPane {
         return PhoneAllowSplit(
             cardID: card.id, menu: allow, label: card.label(of: allow.drawn) ?? PhoneMessages.phoneCardsChooseFallback(), identifier: identifier,
             kind: kind, armed: armed, sending: pending != nil && pending == id, keys: keys,
-            choose: { allowPicked = true; session.cardDrafts.pick(card.id, allow: $0) }, press: press)
+            choose: { kind in
+                allowPicked = true
+                session.cardDrafts.pick(card.id, allow: kind)
+                if !showsBack { questionMoves += 1 }
+            }, press: press)
     }
 
-    /// What the picked yes covers and when it ends, right over the buttons, which a pick whose line stands taller keeps in view.
+    /// What the picked yes covers and when it ends, right over the buttons. A pick keeps those in view, once more when its line stands taller.
     @ViewBuilder func allowReach(_ allow: PhoneAllowMenu, back: Bool) -> some View {
         if let reach = allow.reach {
-            Text(reach).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("allow-reach")
+            Text(reach).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("allow-reach")
                 .modifier(PhoneLaidOut {
                     guard allowPicked, !back else { return }
                     allowPicked = false

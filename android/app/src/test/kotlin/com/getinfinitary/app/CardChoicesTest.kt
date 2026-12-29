@@ -346,16 +346,16 @@ class CardChoicesTest {
     }
 
     /** A card's foot as its page draws it, over the yes last picked; answers what was picked and pressed. */
-    private class AllowFoot { var picked by mutableStateOf<String?>(null); val pressed = mutableListOf<String?>() }
+    private class AllowFoot(dark: Boolean) { var dark by mutableStateOf(dark); var picked by mutableStateOf<String?>(null); val pressed = mutableListOf<String?>() }
     private fun allowFoot(name: String, dark: Boolean = false): AllowFoot {
-        val foot = AllowFoot()
+        val foot = AllowFoot(dark)
         val sent = allowCard(name)
         compose.setContent {
             val scope = rememberCoroutineScope()
             val secrets = remember { enrolledSecrets(scope) }
             val use = secrets.use(sent.id)
             val allow = AllowChoices(requireNotNull(allowMenu(sent, foot.picked, secrets))) { foot.picked = it }
-            PhoneLook(dark = dark) {
+            PhoneLook(dark = foot.dark) {
                 Box(Modifier.fillMaxSize().background(LocalPalette.current.raised), contentAlignment = Alignment.BottomCenter) {
                     if (use != null) ApprovalFoot(allow.menu.card, use, secrets, "Studio", enabled = true, onChoose = { action, _ -> foot.pressed += action["id"].text }, allow = allow)
                     else Column { CardChoices(allow.menu.card, null, enabled = true, onChoose = { foot.pressed += it["id"].text }, onNoteDone = {}, allow = allow) }
@@ -378,6 +378,10 @@ class CardChoicesTest {
         compose.onNodeWithTag("allow-menu").performClick()
         compose.onNodeWithTag("allow-once").assertIsSelected()
         captureScreenRoboImage(File(pictures, "allow-menu.png").path)
+        foot.dark = true
+        compose.waitForIdle()
+        captureScreenRoboImage(File(pictures, "allow-menu-dark.png").path)
+        foot.dark = false
         compose.onNodeWithTag("allow-task").performClick()
 
         compose.onAllNodesWithTag("allow-menu-rows").assertCountEquals(0)

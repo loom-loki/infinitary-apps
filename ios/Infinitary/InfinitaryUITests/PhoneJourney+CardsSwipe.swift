@@ -523,12 +523,14 @@ extension PhoneJourney {
         XCTAssertEqual(reach.label, "Covers this one request.")
         // A long card's buttons can lie below the fold, where nothing takes a press.
         reveal(once)
+        if !standsWhole(once) { revealPhoneCardReading(once, in: app.scrollViews["card-scroll"], app: app) }
         try await appearances("allow-integration", showing: once)
         reveal(once)
         once.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["allow-place"].firstMatch.waitForPresence(timeout: 10), "A long press must open the menu: \(app.debugDescription)")
         pickAllow("task", named: "Allow for this task", on: task, picturing: "allow-integration-menu")
         XCTAssertTrue(reach.label.contains("in octo/harbour-charts, until the task closes."), reach.label)
+        waitForWholeButton(task)
         picture("allow-integration-picked")
         reveal(cardHeading(integration))
         throwCard(right: true, from: cardHeading(integration))
@@ -544,10 +546,23 @@ extension PhoneJourney {
         if UIDevice.current.userInterfaceIdiom == .pad { app.typeKey("2", modifierFlags: [.command, .option]) } else { openAllowMenu() }
         pickAllow("no-limit", named: "Allow with no limit", on: noLimit, picturing: "allow-cost-menu")
         XCTAssertEqual(reach.label, "Covers this task and its parts, until the task closes.")
-        reveal(noLimit)
+        waitForWholeButton(noLimit)
         picture("allow-cost-picked")
         tapOnPhone(noLimit)
         try await waitForAllowed("cost", "no-limit")
+    }
+
+    /// A card's choices scroll with its body, or stand pinned below the scroller, where a button is in view once it takes a press.
+    private func standsWhole(_ button: XCUIElement) -> Bool {
+        let view = phoneCardReadingBounds(app.scrollViews["card-scroll"], app: app), frame = phoneAccessibilityBounds(button.frame)
+        return (view.contains(frame) || (frame.minY >= view.maxY - 1 && app.frame.contains(frame))) && button.isHittable
+    }
+
+    /// "The button's words ... follow the pick": a pick leaves the button it renamed wholly in view, with no scroll of ours.
+    private func waitForWholeButton(_ button: XCUIElement) {
+        let whole = NSPredicate { [self] _, _ in MainActor.assumeIsolated { standsWhole(button) } }
+        XCTAssertEqual(waitForPhonePredicate(whole, object: nil, timeout: 10), .completed, "A pick must keep its button in view: \(app.debugDescription)")
+        waitForSteadyTarget(button)
     }
 
     /// The computer's record of the card reads the yes it took.
