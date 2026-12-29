@@ -196,8 +196,10 @@ extension PhoneJourney {
         try await verifyDiscardQuestion()
         try await verifyPlanCritiqueTap()
         try await verifyFindingAdviseTap()
-        try await verifyReviewCarefullyPick()
+        // Before Review carefully's keys: as their attached keyboard leaves, iOS can bring up its on-screen one with no field
+        // focused, and that stays light under the Allow menu's dark picture.
         try await verifyAllowMenuPicks()
+        try await verifyReviewCarefullyPick()
         try await verifyNoteWaitsForItsBody()
         try await verifyQuestionStaysInViewAsACardArrives(readFirst: false)
         // Reading steps nothing aside on an iPad.
