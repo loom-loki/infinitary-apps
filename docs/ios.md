@@ -1098,7 +1098,7 @@ on Android too,
 while the computer's welcome lists `review-model-menu`;
 with an older computer they are plain buttons and press as Auto.
 
-- `PhoneReviewSplit` draws one pill whose border wraps the words and a chevron.
+- `PhoneReviewSplit` is a `PhoneSplitButton`, the one split button on the phone: a pill whose border wraps the words and a chevron.
   A tap on the words presses the button.
   A tap on the chevron, or a long press on the words, opens the menu: Auto, then each level, which opens its own Auto and its models.
 - The levels are read from the computer (`inf:cards:review-models`) each time the menu opens, and `PhoneReviewModels.listing` in the kit words them for both the row and what stands under it.
@@ -1110,6 +1110,44 @@ with an older computer they are plain buttons and press as Auto.
   With an iPad's keyboard ⌥⌘2 opens the shown card's menu.
 
 The `cards-swipe` part picks a model on each of the three buttons and reads the pick on the computer, and on the iPad opens the menu with ⌥⌘2, picks with ↓ and Return and closes it with Escape.
+
+### The Allow button's menu
+
+Two or more yeses to one ask draw as one Allow button with a menu of them, as on the Mac ([`primitives/cards-and-consent.md`](../primitives/cards-and-consent.md), "One Allow button with a menu"),
+on Android too,
+while the computer's welcome lists `allow-menu`;
+with an older computer each yes is a button of its own.
+
+- `PhoneAllowMenu` in the kit is the one reading of the card's yeses:
+  the rows,
+  the button's words,
+  the line above the buttons,
+  the press and a throw toward the main side all come from its one drawn action,
+  so they name the same yes.
+  A tap and a throw read the footer it draws (`drawnCard`), never the card's separate yeses.
+- `PhoneAllowSplit` draws it with the split button and UIKit menu the review buttons use:
+  the chevron,
+  a long press on the words,
+  or ⌥⌘2 opens the rows,
+  narrowest yes first,
+  and those that last until the person ends them stand below a separator.
+- A yes this phone cannot give stays a dim row saying "Choose this on a computer": Always allow and a short read allowance on a Secrets card, and any yes whose action only the computer makes.
+  The button then starts on the card's own start if the phone can give it, and otherwise on the narrowest yes it can.
+- A pick starts nothing.
+  It is a part of the card's draft ("Unsent picks on the phone" above), so every other screen shows it, and it goes back to the start once a revision no longer offers it.
+- A call's voice that waits for a yes on one of them shows that one on the button.
+- The body leaves out its own lines on how far each yes reaches, as on the Mac (`PhoneAllowMenu.body`).
+
+`PhoneAllowMenuTests` runs every set of Only this time,
+For this task and Always with each start,
+each set of yeses the phone can give,
+each pick and each voice wait,
+and reads that the button,
+the press and the throw give one yes the card offers and the phone can give.
+The `cards-swipe` part picks a yes on a held change and on a cost limit,
+throws one and taps the other,
+and reads on the computer which yes it took;
+`testSecretsApprovals` picks Only this time on a shared Secrets card.
 
 ### Text size
 

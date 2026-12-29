@@ -1,0 +1,11 @@
+reviewed ar/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed de/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed es/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed fr/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed ja/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed ko/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed pt-br/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed ru/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed vi/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed zh-hans/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f
+reviewed zh-hant/cards-and-decisions.md #choose-which-yes read=22168e8145131511 lines=108478df,65fbaadd,bef64499,8a560079,231ddc20,ebe0d05f,851334cd,6735d01f

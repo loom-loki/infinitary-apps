@@ -455,6 +455,8 @@ class CardsSwipeJourney : CardBodyJourney() {
         requireVisible(By.res("card-action-task").text("Allow for this task"), "the button naming the yes picked on it")
         requireVisible(By.copy(reach).textEndsWith("until the task closes."), "how far the task's yes reaches")
         picture("allow-integration-picked")
+        // The buttons can lie below the fold of a long card; the throw is made by its title.
+        reveal(By.res("card-title").text(integration), "the held change's title")
         throwCard(main = true, title = integration)
         requireVisible(By.copy(UNDO).descEndsWith("Allow for this task"), "Undo naming the picked yes")
         waitForAllowed("integration", "task")
@@ -462,7 +464,7 @@ class CardsSwipeJourney : CardBodyJourney() {
         showCard(cost)
         waitForShownBodyRevealed()
         reveal(By.res("card-action-allow-more").textEndsWith(" more"), "the cost card starting on more within a limit")
-        tap(By.res("allow-menu"))
+        reveal(By.res("allow-menu"), "the cost card's Allow menu chevron").tapWhenStill()
         requireVisible(By.res("allow-no-limit"), "the cost card's no limit row")
         picture("allow-cost-menu")
         tap(By.res("allow-no-limit"))

@@ -521,6 +521,8 @@ extension PhoneJourney {
         XCTAssertEqual(once.label, "Allow only this time")
         XCTAssertFalse(task.exists || app.buttons["card-action-always"].exists, "The card's yeses are one button: \(app.debugDescription)")
         XCTAssertEqual(reach.label, "Covers this one request.")
+        // A long card's buttons can lie below the fold, where nothing takes a press.
+        reveal(once)
         try await appearances("allow-integration", showing: once)
         reveal(once)
         once.press(forDuration: 1.2)
@@ -528,6 +530,7 @@ extension PhoneJourney {
         pickAllow("task", named: "Allow for this task", on: task, picturing: "allow-integration-menu")
         XCTAssertTrue(reach.label.hasSuffix("until the task closes."), reach.label)
         picture("allow-integration-picked")
+        reveal(cardHeading(integration))
         throwCard(right: true, from: cardHeading(integration))
         XCTAssertTrue(undo.waitForPresence(timeout: 10), "The throw must give the picked yes: \(app.debugDescription)")
         XCTAssertTrue(undo.label.hasSuffix("Allow for this task"), "The throw must name the picked yes: \(undo.label)")
@@ -541,8 +544,9 @@ extension PhoneJourney {
         if UIDevice.current.userInterfaceIdiom == .pad { app.typeKey("2", modifierFlags: [.command, .option]) } else { openAllowMenu() }
         pickAllow("no-limit", named: "Allow with no limit", on: noLimit, picturing: "allow-cost-menu")
         XCTAssertEqual(reach.label, "Covers this task and its parts, until the task closes.")
+        reveal(noLimit)
         picture("allow-cost-picked")
-        reveal(noLimit); tapOnPhone(noLimit)
+        tapOnPhone(noLimit)
         try await waitForAllowed("cost", "no-limit")
     }
 
