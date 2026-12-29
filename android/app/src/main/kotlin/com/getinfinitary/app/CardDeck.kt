@@ -88,6 +88,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.getinfinitary.app.scene.CrewSceneHost
+import com.getinfinitary.kit.PhoneAllowMenu
 import com.getinfinitary.kit.PhoneCard
 import com.getinfinitary.kit.PhoneCardDeckOrder
 import com.getinfinitary.kit.PhoneCardLinks
@@ -138,6 +139,8 @@ class CardSend(val giveBack: () -> Unit = {}, private val send: suspend () -> Un
 class CardDeckBridge {
     var cardId: String? = null
     var state: () -> PhoneSwipeCardState = { PhoneSwipeCardState(canChange = false) }
+    /** The card with the footer its page draws now, whose buttons a throw presses ([PhoneAllowMenu.card]). */
+    var drawn: PhoneCard? = null
     var prepare: (PhoneSwipeOutcome) -> CardSend? = { null }
     var press: (JsonElement) -> Unit = {}
     var answerFirst: () -> Unit = {}
@@ -471,7 +474,7 @@ internal fun CardDeck(
     }
 
     fun words(card: PhoneCard, outcome: PhoneSwipeOutcome, state: PhoneSwipeCardState): String? = when (outcome) {
-        is PhoneSwipeOutcome.PressAction -> outcome.action["label"].text ?: PhoneMessages.`phoneCardsChooseFallback`()
+        is PhoneSwipeOutcome.PressAction -> card.label(outcome.action) ?: PhoneMessages.`phoneCardsChooseFallback`()
         is PhoneSwipeOutcome.PressNote -> outcome.label
         PhoneSwipeOutcome.PutAside -> card.value["corner"]["label"].text ?: PhoneMessages.`cardLeaveAside`()
         is PhoneSwipeOutcome.OpenMenu -> PhoneMessages.`phoneCardsSwipeChoose`()
@@ -490,7 +493,7 @@ internal fun CardDeck(
             PhoneSwipeDecision.isSecretAction(row.action, state.isSecretsApproval)) {
             bridge.press(row.action); return
         }
-        commit(live, PhoneSwipeSide.TowardOther, PhoneSwipeOutcome.PressAction(row.action), row.action["label"].text ?: PhoneMessages.`phoneCardsChooseFallback`(), opened)
+        commit(live, PhoneSwipeSide.TowardOther, PhoneSwipeOutcome.PressAction(row.action), live.label(row.action) ?: PhoneMessages.`phoneCardsChooseFallback`(), opened)
     }
 
     val decideLine = { PhoneSwipeDecideMotion.decideDistance(cardWidth / density.density.toDouble()) }
@@ -501,7 +504,7 @@ internal fun CardDeck(
         val side = PhoneSwipeSide.from(travel.toDouble(), rtl)
         if (side == null || bridge.cardId != card.id) { drag = null; x = 0f; dim = 0f; return }
         val state = bridge.state()
-        val outcome = PhoneSwipeDecision.resolve(card, side, state)
+        val outcome = PhoneSwipeDecision.resolve(bridge.drawn ?: card, side, state)
         val dp = abs(travel) / density.density
         val line = decideLine()
         progress = if (line > 0) min(1f, (dp / line).toFloat()) else 0f

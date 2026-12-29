@@ -8,7 +8,21 @@ extension PhoneCardPane {
     /// INF-944 item 5 with the captain's INF-945 pick: the Mac's row, pinned under a hairline while the body runs on beneath.
     /// The Mac's footer order (footerGroups.ts): quiet actions such as the app's Decline first, then the other choices,
     /// and the default last, at the trailing edge.
-    var footerOrder: [PhoneJSON] { PhoneSwipeDecision.footerOrder(of: card) }
+    var footerOrder: [PhoneJSON] { PhoneSwipeDecision.footerOrder(of: drawnCard) }
+
+    /// The menu on this card's Allow button, on a computer that shares its pick; nil where its own buttons stand.
+    var allowMenu: PhoneAllowMenu? {
+        guard card.actions.contains(where: { $0["yes"] != .null }) else { return nil }
+        let use = secrets?.use(card: card.id, answers: host.reading["answers"].list)
+        let armed = session.call.armed.flatMap { $0.card == card.id ? $0.action : nil }
+        return PhoneAllowMenu.of(card, picked: session.cardDrafts.allows[card.id], armed: armed, homeTakes: session.cardDrafts.takesAllow) { action in
+            if let use, let secrets { return secrets.choice(action["id"].text, for: use) != .onComputer }
+            return !onMac(action)
+        }
+    }
+
+    /// The card as its footer draws it, which a tap and a throw read too: its yeses as the one button the Allow menu names.
+    var drawnCard: PhoneCard { allowMenu?.card ?? card }
 
     /// The Mac's footerVariant: the action's own variant, else primary for the default. The default waits muted while a
     /// required question has no answer.
@@ -166,9 +180,11 @@ extension PhoneCardPane {
                 }
             }
             if !card.isPast, let secrets, let use = secrets.use(card: card.id, answers: host.reading["answers"].list) {
-                approvalFoot(use, secrets)
+                approvalFoot(use, secrets, back: back)
             } else if !card.actions.isEmpty {
                 if broughtOver > 0 { broughtOverLine }
+                let allow = allowMenu
+                if let allow { allowReach(allow) }
                 PhoneChoiceRow {
                     // The Mac's Chat on a card with a masked field: the reply is typed on the thread's back, never beside it.
                     if takesReply && !showsBack && PhoneSecretAsk.of(card) != nil {
@@ -185,6 +201,11 @@ extension PhoneCardPane {
                         let lit = armed(action)
                         if !card.isPast, session.cardDrafts.takesReviewModels, PhoneReviewModels.offers(action) {
                             reviewChoice(action, armed: lit, keys: shown && back == showsBack)
+                        } else if let allow, action["id"] == allow.drawn["id"] {
+                            allowChoice(allow, identifier: "card-action-\(action["id"].text ?? "")", kind: replyTyping ? .muted : footerKind(action), armed: lit, keys: shown && back == showsBack) {
+                                if !endsTypingInstead() { choose(action) }
+                            }
+                            .disabled(host.changing || !session.canChange || !host.cardReady || carry.holds)
                         } else {
                             Button { if !endsTypingInstead() { choose(action) } } label: {
                                 HStack(spacing: 6) {
@@ -231,13 +252,29 @@ extension PhoneCardPane {
     func reviewChoice(_ action: PhoneJSON, armed: Bool, keys: Bool) -> some View {
         let id = action["id"].text ?? ""
         return PhoneReviewSplit(
-            id: id, label: card.label(of: action) ?? PhoneMessages.phoneCardsChooseFallback(), follows: card.follows(of: action),
+            cardID: card.id, id: id, label: card.label(of: action) ?? PhoneMessages.phoneCardsChooseFallback(), follows: card.follows(of: action),
             kind: replyTyping ? .muted : footerKind(action), armed: armed, sending: pending != nil && pending == id, keys: keys,
             pick: reviewPick(action),
             read: { try await session.ask(.reviewModels, [.string(card.id), .string(id)]) },
             choose: { session.cardDrafts.pick(card.id, reviewModel: $0) },
             press: { if !endsTypingInstead() { choose(action) } })
             .disabled(host.changing || !session.canChange || !host.cardReady || carry.holds)
+    }
+
+    /// A host card's yeses as one button, whose menu says which (docs/ios.md, "The Allow button's menu").
+    func allowChoice(_ allow: PhoneAllowMenu, identifier: String, kind: PhoneChoiceStyle.Kind, armed: Bool, keys: Bool, press: @escaping @MainActor () -> Void) -> some View {
+        let id = allow.drawn["id"].text
+        return PhoneAllowSplit(
+            cardID: card.id, menu: allow, label: card.label(of: allow.drawn) ?? PhoneMessages.phoneCardsChooseFallback(), identifier: identifier,
+            kind: kind, armed: armed, sending: pending != nil && pending == id, keys: keys,
+            choose: { session.cardDrafts.pick(card.id, allow: $0) }, press: press)
+    }
+
+    /// What the picked yes covers and when it ends, right over the buttons.
+    @ViewBuilder func allowReach(_ allow: PhoneAllowMenu) -> some View {
+        if let reach = allow.reach {
+            Text(reach).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("allow-reach")
+        }
     }
 
     /// The Mac's count of the picks, as a stepper through the frame's reachable questions (docs/keyboard.md, "Moving between a
@@ -384,8 +421,10 @@ extension PhoneCardPane {
     /// it (`named`, INF-1690's plan). A title already naming one or two ("the X secret", "the X and Y secrets") keeps the
     /// names, rather than the foot saying them twice beside a three-line title; otherwise the foot names every secret. A home
     /// that draws the Allow menu names the title's secrets on its actions instead (`yes.named`).
-    /// A choice only the computer makes is a small link beside the note, so the choices made here keep one row.
-    func approvalFoot(_ use: PhoneApprovals.Use, _ secrets: PhoneSecrets) -> some View {
+    /// A choice only the computer makes is a small link beside the note, so the choices made here keep one row; with the
+    /// Allow menu it is a dim row there instead.
+    func approvalFoot(_ use: PhoneApprovals.Use, _ secrets: PhoneSecrets, back: Bool) -> some View {
+        let allow = allowMenu
         let names = use.secrets.map(use.named)
         let phrases = names.count == 1 ? ["the \(names[0]) secret to "] // i18n-exempt: matched in the computer's own title, not shown
             : names.count == 2 ? ["the \(names[0]) and \(names[1]) secrets to ", "the \(names[1]) and \(names[0]) secrets to "] // i18n-exempt: matched in the computer's own title, not shown
@@ -414,10 +453,17 @@ extension PhoneCardPane {
                         .foregroundStyle(PhoneTheme.accent).buttonStyle(.plain).accessibilityIdentifier(pair.1.identifier(pair.0["id"].text))
                 }
             }.disabled(host.changing || !session.canChange || !host.cardReady)
+            if let allow { allowReach(allow) }
             PhoneChoiceRow {
                 ForEach(Array(choices.enumerated()).filter { $0.element.1 != .onComputer }, id: \.offset) { _, pair in
-                    Button(card.label(of: pair.0) ?? PhoneMessages.phoneCardsChooseFallback()) { choose(pair.0, pair.1) }
-                        .buttonStyle(PhoneChoiceStyle(footerKind(pair.0))).accessibilityIdentifier(pair.1.identifier(pair.0["id"].text))
+                    if let allow, pair.0["id"] == allow.drawn["id"] {
+                        allowChoice(allow, identifier: pair.1.identifier(pair.0["id"].text), kind: footerKind(pair.0), armed: armed(pair.0), keys: shown && back == showsBack) {
+                            choose(pair.0, pair.1)
+                        }
+                    } else {
+                        Button(card.label(of: pair.0) ?? PhoneMessages.phoneCardsChooseFallback()) { choose(pair.0, pair.1) }
+                            .buttonStyle(PhoneChoiceStyle(footerKind(pair.0))).accessibilityIdentifier(pair.1.identifier(pair.0["id"].text))
+                    }
                 }
             // As on every card (INF-1083, INF-1574), a press waits for the revealed body, so it cannot land beside a moving choice.
             }.disabled(host.changing || !session.canChange || !host.cardReady)

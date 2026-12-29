@@ -81,7 +81,7 @@ extension PhoneCardPane {
         }
         let id = action["id"].text
         let label = card.label(of: action) ?? PhoneMessages.phoneCardsChooseFallback()
-        let flyDirection = PhoneSwipeDecision.tapDirection(for: action, on: card)
+        let flyDirection = PhoneSwipeDecision.tapDirection(for: action, on: drawnCard)
         perform {
             pending = id
             defer { pending = nil }
@@ -344,6 +344,7 @@ extension PhoneCardPane {
                 unsentAnswers: sendsAnswers
             )
         }
+        deckBridge.drawnCard = { drawnCard }
         deckBridge.stepToUnanswered = { stepQuestion(1, unpicked: true, keyboard: false) }
         deckBridge.prepareSend = { target in await prepareSwipeSend(target) }
         deckBridge.runDirectAction = { action in runMenuDirectAction(action) }

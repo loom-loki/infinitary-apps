@@ -10,14 +10,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import com.getinfinitary.app.AllowChoices
 import com.getinfinitary.app.ApprovalFoot
 import com.getinfinitary.app.CardChoices
 import com.getinfinitary.app.LocalPalette
 import com.getinfinitary.app.PhoneFonts
 import com.getinfinitary.app.PhoneLook
 import com.getinfinitary.app.PhoneTheme
+import com.getinfinitary.app.givesHere
 import com.getinfinitary.kit.ApprovalKey
 import com.getinfinitary.kit.ApprovalKeys
+import com.getinfinitary.kit.PhoneAllowMenu
 import com.getinfinitary.kit.PhoneCard
 import com.getinfinitary.kit.PhoneDecision
 import com.getinfinitary.kit.PhoneJson
@@ -54,6 +57,10 @@ internal fun enrolledSecrets(scope: CoroutineScope): PhoneSecrets {
     return PhoneSecrets(home, "Pixel", keys, scope).also { runBlocking { it.read() } }
 }
 
+/** The menu a card's page draws on its Allow button, which `picked` moves off the card's own start. */
+internal fun allowMenu(card: PhoneCard, picked: String?, secrets: PhoneSecrets): PhoneAllowMenu? =
+    PhoneAllowMenu.of(card, picked, homeTakes = true) { givesHere(it, card, secrets.use(card.id), secrets) }
+
 /** The feet of a held change on GitHub, a task past its cost limit and a Secrets use, each under its card's title. */
 @Composable
 fun AllowFeetPicture() = PhoneLook {
@@ -64,12 +71,14 @@ fun AllowFeetPicture() = PhoneLook {
         verticalArrangement = Arrangement.spacedBy(PhoneTheme.space5),
     ) {
         for (name in listOf("integration", "cost", "secrets")) {
-            val card = remember(name) { allowCard(name) }
+            val sent = remember(name) { allowCard(name) }
+            val allow = allowMenu(sent, null, secrets)?.let { AllowChoices(it) {} }
+            val card = allow?.menu?.card ?: sent
             Column(Modifier.background(LocalPalette.current.raised)) {
                 Text(card.title, style = PhoneFonts.headline, color = LocalPalette.current.text, modifier = Modifier.padding(PhoneTheme.space4))
                 val use = secrets.use(card.id)
-                if (use != null) ApprovalFoot(card, use, secrets, "Studio", enabled = true) { _, _ -> }
-                else CardChoices(card, null, enabled = true, onChoose = {}, onNoteDone = {})
+                if (use != null) ApprovalFoot(card, use, secrets, "Studio", enabled = true, onChoose = { _, _ -> }, allow = allow)
+                else CardChoices(card, null, enabled = true, onChoose = {}, onNoteDone = {}, allow = allow)
             }
         }
     }

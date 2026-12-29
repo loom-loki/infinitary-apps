@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// INF-5445 piece 2: each shown card's unsent draft on the phone - the body's answers as it last read them, the words in
-/// the card's field, its queued notes and the model picked on its review button - kept in memory while the app runs and shared with every other screen through
+/// the card's field, its queued notes and what is picked on its review and Allow buttons - kept in memory while the app runs and shared with every other screen through
 /// the first mate's computer (docs/ios.md, "Unsent picks on the phone"; `PhoneDraftSync` holds the rules). Nothing here
 /// is written to the phone's saved connection file, and nothing is sent to anyone until the captain presses a button or
 /// sends a reply.
@@ -26,6 +26,11 @@ import Observation
     /// The questions of each open card that still hold a pick brought over from an ended card that asked the same
     /// (docs/card-authoring.md, "A question asked again"); no entry where none does.
     public private(set) var broughtOver: [String: [String]] = [:]
+    /// The kind of yes picked on each card's Allow menu (`PhoneAllowMenu`), as the draft keeps it; none is its start.
+    public private(set) var allows: [String: String] = [:]
+    /// Whether the computer shares an Allow menu's pick (`allow-menu`), as its welcome said: one that does not is read
+    /// with a card's separate buttons.
+    public internal(set) var takesAllow = false
     /// The bodies on screen for each card, which take another screen's answers at once (the bridge's `fill`).
     @ObservationIgnored private var bodies: [String: [UUID: @MainActor (PhoneJSON) -> Bool]] = [:]
     /// The cards whose field holds the keyboard: another screen's words wait until it lets go.
@@ -126,6 +131,14 @@ import Observation
         sync.changed(cardID, before: before, after: local(cardID))
     }
 
+    /// The captain picked a yes on the card's Allow menu, by its kind, or the card's own default (nil).
+    public func pick(_ cardID: String, allow picked: String?) {
+        guard takesAllow, allows[cardID] != picked else { return }
+        let before = local(cardID)
+        allows[cardID] = picked
+        sync.changed(cardID, before: before, after: local(cardID))
+    }
+
     /// The card's field holds the keyboard, or lets it go; words that waited on it show once it lets go, unless the
     /// captain typed there since they arrived.
     public func typing(_ cardID: String, _ holds: Bool) {
@@ -163,7 +176,7 @@ import Observation
 
     /// Every open card's draft, as the phone read them at a welcome.
     public func welcome(_ drafts: [PhoneCardDraft]) {
-        let held = Set(openings.keys).union(answers.keys).union(words.keys).union(notes.keys).union(reviewModels.keys)
+        let held = Set(openings.keys).union(answers.keys).union(words.keys).union(notes.keys).union(reviewModels.keys).union(allows.keys)
         sync.welcome(drafts, cardIDs: held.sorted())
     }
 
@@ -174,13 +187,14 @@ import Observation
         sync.forget(cardID)
         openings[cardID] = nil
         answers[cardID] = nil; pageSet[cardID] = nil; words[cardID] = nil; notes[cardID] = nil; reviewModels[cardID] = nil
-        unsentPicks[cardID] = nil; broughtOver[cardID] = nil
+        unsentPicks[cardID] = nil; broughtOver[cardID] = nil; allows[cardID] = nil
         waitingWords[cardID] = nil; typing.remove(cardID)
     }
 
     private func local(_ cardID: String) -> PhoneDraftLocal {
         PhoneDraftLocal(answers: answers[cardID].map(\.list), pageSet: pageSet[cardID] ?? [], words: words[cardID],
-                        notes: notes[cardID], reviewModel: takesReviewModels ? reviewModels[cardID] ?? .null : nil)
+                        notes: notes[cardID], reviewModel: takesReviewModels ? reviewModels[cardID] ?? .null : nil,
+                        allow: takesAllow ? allows[cardID].map(PhoneJSON.string) ?? .null : nil)
     }
 
     private func apply(_ cardID: String, _ parts: PhoneDraftParts) {
@@ -201,6 +215,7 @@ import Observation
         }
         if let given = parts.notes { set(\.notes, cardID, given.isEmpty ? nil : given) }
         if let given = parts.reviewModel { set(\.reviewModels, cardID, given == .null ? nil : given) }
+        if let given = parts.allow { set(\.allows, cardID, given.text) }
     }
 
     /// Writes one card's part only when it changes: every write redraws each screen that reads the drafts.

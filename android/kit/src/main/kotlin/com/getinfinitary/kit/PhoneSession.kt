@@ -969,6 +969,7 @@ class PhoneSession(
         homeReadsSkips = PhoneContract.cardAnswerSkipped in changes
         homeKeepsDrafts = PhoneContract.cardDrafts in changes
         drafts.readsReviewModels(PhoneContract.reviewModelMenu in changes)
+        drafts.readsAllow(PhoneContract.allowMenu in changes)
         homeStampsFeed = PhoneContract.feedPushStamp in changes
         homeHearsShown = PhoneContract.catchUpShown in changes
         usage.welcomed(changes)

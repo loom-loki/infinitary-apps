@@ -117,6 +117,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.getinfinitary.kit.PhoneAllowMenu
 import com.getinfinitary.kit.PhoneCard
 import com.getinfinitary.kit.PhoneCardDirection
 import com.getinfinitary.kit.PhoneCardDraw
@@ -627,6 +628,8 @@ internal fun CardPage(
         sendsAnswers -> PhoneMessages.`cardLeaveAside`()
         else -> card.noteDoneLabel ?: PhoneMessages.`cardLeaveAside`()
     }
+    val allowPick by drafts.allows.collectPart(card.id) { it[card.id] }
+    val takesAllow by drafts.takesAllow.collectAsState()
     val takesAttachments by session.homeTakesChoiceAttachments.collectAsState()
     val sets by session.homeTakesPictureSets.collectAsState()
     val thread by session.threads.collectPart(card.id) { it[card.id] }
@@ -664,7 +667,7 @@ internal fun CardPage(
     // A revision keeps the card's id, and the body is built with the card it mounts and the offer its own choices
     // send. The computer gives a card a new offer whenever anything it shows changes, so a new offer, lifecycle,
     // ending or marks build the body again; the drafts' fill carries the answers already given across.
-    val bodyKey = listOf(card.id, card.offerId, card.lifecycleId, card.body, card.actions, card.isPast, card.value["changes"], dark, colorTheme, WebRenderer.generation, linkRevision != null)
+    val bodyKey = listOf(card.id, card.offerId, card.lifecycleId, PhoneAllowMenu.body(card, takesAllow), card.actions, card.isPast, card.value["changes"], dark, colorTheme, WebRenderer.generation, linkRevision != null)
     // A replacement starts waiting in the same composition, before the old view's release, even at a kept height.
     var drewBody by remember(bodyKey, retries, keepsBody) { mutableStateOf(false) }
     val factsPlace = remember { CardFactsPlace() }
@@ -1242,11 +1245,15 @@ internal fun CardPage(
     }
 
     val use = if (card.isPast) null else secrets?.use(card.id, reading?.get("answers").list)
+    // The menu on the card's Allow button; null where the card's own buttons stand.
+    val allow = PhoneAllowMenu.of(card, allowPick, callArmed?.takeIf { it.card == card.id }?.action, takesAllow) { givesHere(it, card, use, secrets) }
+    val drawnCard = allow?.card ?: card
     // The shown card tells Swipe to decide's deck how it stands and how its presses go, read when a throw asks.
     if (deck != null && shown) {
         val canChange = inReach && refusal == null
         SideEffect {
             deck.cardId = card.id
+            deck.drawn = drawnCard
             deck.state = {
                 PhoneSwipeCardState(
                     canChange = canChange, changing = busy || discard != null, revealed = draw.ready, showsBack = showsBack,
@@ -1308,6 +1315,7 @@ internal fun CardPage(
     /** The choices, on either side: Chat leads them on a secret ask's face, and the back leaves Save secret and Bring on the face. */
     @Composable
     fun Choices(back: Boolean) {
+        val allows = allow?.let { menu -> AllowChoices(menu) { if (replyTyping) keyboardDown(); drafts.pickAllow(card.id, it) } }
         val question = discard
         val carefulAsk = careful
         val face = if (back) null else CardFacePlace(scroll, { bodySpan.second - bodySpan.first }, { factsPlace.laid }, { typingNow }, placedIn)
@@ -1324,12 +1332,12 @@ internal fun CardPage(
                 if (confirm) prepareChoice(carefulAsk)?.let(::pressNow)
             }
         } else if (use != null && secrets != null) {
-            ApprovalFoot(card, use, secrets, computer, enabled && draw.ready, ::decide)
+            ApprovalFoot(drawnCard, use, secrets, computer, enabled && draw.ready, ::decide, allows)
         } else {
             // The line names what goes with a button, so it shows only over a foot that has one.
             if (card.actions.isNotEmpty() || card.value["noteDone"]["label"].text != null) CarriedLine(carry)
             CardChoices(
-                card, reading, enabled = enabled && draw.ready && !carry.holds,
+                drawnCard, reading, enabled = enabled && draw.ready && !carry.holds,
                 onChoose = { if (replyTyping) keyboardDown() else choose(it) }, onNoteDone = { if (replyTyping) keyboardDown() else noteDone() },
                 unsentPicks = unsentPicks.takeIf { sendsAnswers }, onSendAnswers = { if (replyTyping) keyboardDown() else send(answers = true) },
                 broughtOver = broughtOver.size, clearsBroughtOver = !busy && draw.ready && !carry.holds, onClearBroughtOver = { if (replyTyping) keyboardDown() else drafts.clearBroughtOver(card.id) },
@@ -1347,6 +1355,7 @@ internal fun CardPage(
                     read = { session.read(PhoneCardRequest.`reviewModels`.raw, listOf(JsonPrimitive(card.id), JsonPrimitive(it))) },
                     choose = { if (replyTyping) keyboardDown(); drafts.pick(card.id, it) },
                 ) else null,
+                allow = allows,
             )
         }
     }
@@ -1656,6 +1665,8 @@ internal fun CardChoices(
     armed: String? = null,
     /** The model menu of Critique, Advise and Review carefully, on a computer that reads a pick. */
     review: ReviewModelChoices? = null,
+    /** The menu on the Allow button `card` draws in place of its yeses ([PhoneAllowMenu.card]). */
+    allow: AllowChoices? = null,
 ) {
     val actions = card.actions.filterNot(omitted)
     val noteLabel = card.noteDoneLabel.takeIf { card.actions.isEmpty() && !card.isPast }
@@ -1669,6 +1680,7 @@ internal fun CardChoices(
         )
     }
     if (broughtOver > 0 && actions.isNotEmpty() && !card.isPast) BroughtOver(broughtOver, clearsBroughtOver, onClearBroughtOver)
+    allow?.let { AllowReach(it.menu, Modifier.fillMaxWidth().padding(horizontal = PhoneTheme.space4).padding(top = PhoneTheme.space2)) }
     // Choices that do not fit one line wrap onto the next, each line at the trailing edge, as the iPhone's row does.
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = PhoneTheme.space3, vertical = PhoneTheme.space2),
@@ -1693,6 +1705,14 @@ internal fun CardChoices(
                     id, label, review, review.pick(action),
                     primary = default, danger = action["danger"].flag, muted = quiet || (default && waits),
                     enabled = enabled && id !in waiting, armed = armed != null && id == armed, follows = card.follows(action),
+                ) { onChoose(action) }
+                continue
+            }
+            if (allow != null && action["id"] == allow.menu.drawn["id"]) {
+                val id = action["id"].text
+                AllowButton(
+                    label, allow, tag = "card-action-$id", muted = quiet || waits,
+                    enabled = enabled && id !in waiting, armed = armed != null && id == armed,
                 ) { onChoose(action) }
                 continue
             }
