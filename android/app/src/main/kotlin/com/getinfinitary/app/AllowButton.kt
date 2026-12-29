@@ -1,12 +1,21 @@
 package com.getinfinitary.app
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
@@ -32,7 +41,10 @@ internal fun givesHere(yes: JsonElement, card: PhoneCard, use: PhoneApprovals.Us
     if (use != null && secrets != null) secrets.choice(yes["id"].text, use) != PhoneSecrets.Choice.OnComputer
     else !PhoneSwipeDecision.onMac(yes, card)
 
-/** An approval's Allow button with the menu of its yeses, the Mac's `AllowSplit` (docs/android/allow-menu.md). */
+/**
+ * An approval's Allow button with the menu of its yeses, the Mac's `AllowSplit` (docs/android/allow-menu.md). A pick can
+ * change how many lines the reach over it takes, so the button comes back into view after one.
+ */
 @Composable
 internal fun AllowButton(
     label: String,
@@ -42,11 +54,23 @@ internal fun AllowButton(
     enabled: Boolean,
     armed: Boolean,
     onPress: () -> Unit,
-) = PhoneSplitButton(
-    AnnotatedString(label), tag = tag, says = choices.menu.reach,
-    chevron = PhoneSplitChevron(PhoneMessages.`allowMenuChevron`(label), null, "allow-menu"),
-    primary = true, danger = false, muted = muted, enabled = enabled, armed = armed, onPress = onPress,
-) { close -> AllowMenuRows(choices, close) }
+) {
+    val place = remember { BringIntoViewRequester() }
+    var picks by remember { mutableIntStateOf(0) }
+    Box(Modifier.bringIntoViewRequester(place)) {
+        PhoneSplitButton(
+            AnnotatedString(label), tag = tag, says = choices.menu.reach,
+            chevron = PhoneSplitChevron(PhoneMessages.`allowMenuChevron`(label), null, "allow-menu"),
+            primary = true, danger = false, muted = muted, enabled = enabled, armed = armed, onPress = onPress,
+        ) { close -> AllowMenuRows(AllowChoices(choices.menu) { choices.choose(it); picks += 1 }, close) }
+    }
+    LaunchedEffect(picks) {
+        if (picks == 0) return@LaunchedEffect
+        // The first frame lays out the new reach line, which the scroller reads in the second.
+        repeat(2) { withFrameNanos {} }
+        place.bringIntoView()
+    }
+}
 
 /** The narrowest yes first, and those that last until the person ends them below a line. */
 @Composable

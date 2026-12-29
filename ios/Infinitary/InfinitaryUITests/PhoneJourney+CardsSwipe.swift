@@ -528,7 +528,7 @@ extension PhoneJourney {
         once.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["allow-place"].firstMatch.waitForPresence(timeout: 10), "A long press must open the menu: \(app.debugDescription)")
         pickAllow("task", named: "Allow for this task", on: task, picturing: "allow-integration-menu")
-        XCTAssertTrue(reach.label.hasSuffix("until the task closes."), reach.label)
+        XCTAssertTrue(reach.label.contains("in octo/harbour-charts, until the task closes."), reach.label)
         picture("allow-integration-picked")
         reveal(cardHeading(integration))
         throwCard(right: true, from: cardHeading(integration))

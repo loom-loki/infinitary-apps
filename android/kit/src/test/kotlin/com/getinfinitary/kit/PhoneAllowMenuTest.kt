@@ -47,7 +47,7 @@ class PhoneAllowMenuTest {
         var drawn = 0
         for (offered in subsets(kinds).filter { it.isNotEmpty() }) for (start in offered) for (held in subsets(offered)) {
             val card = PhoneCard.read(json(mapOf(
-                "id" to "card-1", "title" to "Let “Label old issues” change octo/meterlab on GitHub?", "body" to "<p>One change</p>",
+                "id" to "card-1", "title" to "Let “Label old issues” change octo/meterlab on GitHub?", "author" to "host", "body" to "<p>One change</p>",
                 "actions" to listOf(mapOf("id" to "deny", "label" to "Not now", "declines" to true)) + offered.map { yes(it, it == start, it in held) },
             )))
             for (picked in listOf(null) + kinds + "place") for (voice in listOf(null) + kinds) for (takes in listOf(true, false)) {

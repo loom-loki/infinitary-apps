@@ -43,7 +43,7 @@ import Testing
             for start in offered {
                 for held in Self.subsets(offered) {
                     let card = try PhoneCard(.object([
-                        "id": .string("card-1"), "title": .string("Let “Label old issues” change octo/meterlab on GitHub?"), "body": .string("<p>One change</p>"),
+                        "id": .string("card-1"), "title": .string("Let “Label old issues” change octo/meterlab on GitHub?"), "author": .string("host"), "body": .string("<p>One change</p>"),
                         "actions": .array([.object(["id": .string("deny"), "label": .string("Not now"), "declines": .bool(true)])]
                             + offered.map { Self.yes($0, start: $0 == start, held: held.contains($0)) }),
                     ]))

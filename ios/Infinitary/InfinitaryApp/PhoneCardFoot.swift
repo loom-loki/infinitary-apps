@@ -184,7 +184,7 @@ extension PhoneCardPane {
             } else if !card.actions.isEmpty {
                 if broughtOver > 0 { broughtOverLine }
                 let allow = allowMenu
-                if let allow { allowReach(allow) }
+                if let allow { allowReach(allow, back: back) }
                 PhoneChoiceRow {
                     // The Mac's Chat on a card with a masked field: the reply is typed on the thread's back, never beside it.
                     if takesReply && !showsBack && PhoneSecretAsk.of(card) != nil {
@@ -267,13 +267,18 @@ extension PhoneCardPane {
         return PhoneAllowSplit(
             cardID: card.id, menu: allow, label: card.label(of: allow.drawn) ?? PhoneMessages.phoneCardsChooseFallback(), identifier: identifier,
             kind: kind, armed: armed, sending: pending != nil && pending == id, keys: keys,
-            choose: { session.cardDrafts.pick(card.id, allow: $0) }, press: press)
+            choose: { allowPicked = true; session.cardDrafts.pick(card.id, allow: $0) }, press: press)
     }
 
-    /// What the picked yes covers and when it ends, right over the buttons.
-    @ViewBuilder func allowReach(_ allow: PhoneAllowMenu) -> some View {
+    /// What the picked yes covers and when it ends, right over the buttons, which a pick whose line stands taller keeps in view.
+    @ViewBuilder func allowReach(_ allow: PhoneAllowMenu, back: Bool) -> some View {
         if let reach = allow.reach {
             Text(reach).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("allow-reach")
+                .modifier(PhoneLaidOut {
+                    guard allowPicked, !back else { return }
+                    allowPicked = false
+                    questionMoves += 1
+                })
         }
     }
 
@@ -453,7 +458,7 @@ extension PhoneCardPane {
                         .foregroundStyle(PhoneTheme.accent).buttonStyle(.plain).accessibilityIdentifier(pair.1.identifier(pair.0["id"].text))
                 }
             }.disabled(host.changing || !session.canChange || !host.cardReady)
-            if let allow { allowReach(allow) }
+            if let allow { allowReach(allow, back: back) }
             PhoneChoiceRow {
                 ForEach(Array(choices.enumerated()).filter { $0.element.1 != .onComputer }, id: \.offset) { _, pair in
                     if let allow, pair.0["id"] == allow.drawn["id"] {
