@@ -116,7 +116,8 @@ internal fun PhoneSplitButton(
 @Composable
 internal fun MenuRowWords(title: String, under: List<String>, enabled: Boolean = true, lit: Boolean = false) {
     val palette = LocalPalette.current
-    Column {
+    // The platform's menu row gives words taller than its least height no room above or below.
+    Column(Modifier.padding(vertical = PhoneTheme.space2)) {
         Text(title, style = PhoneFonts.callout.ownDirectionFromLeading(), color = if (enabled) palette.text else palette.secondary)
         under.forEach { Text(it, style = PhoneFonts.caption.ownDirectionFromLeading(), color = if (lit) palette.accent else palette.secondary) }
     }

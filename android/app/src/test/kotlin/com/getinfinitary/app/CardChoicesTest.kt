@@ -397,6 +397,7 @@ class CardChoicesTest {
         compose.onNodeWithTag("allow-no-limit").performClick()
         assertEquals("no-limit", foot.picked)
         compose.onNodeWithTag("card-action-no-limit").assertTextEquals("Allow with no limit").performTouchInput { longClick() }
+        compose.onNodeWithTag("allow-more").assertIsDisplayed()
         captureScreenRoboImage(File(pictures, "allow-cost-menu-dark.png").path)
         compose.onNodeWithTag("allow-more").performClick()
         assertEquals(null, foot.picked)
