@@ -508,7 +508,8 @@ extension PhoneJourney {
     /// The ask, "give the "allow" button a dropdown to select "which kind of yes", rather than adding more and more
     /// buttons" (INF-18856's approved plan): on a held change and on a cost limit the picked yes names the button and the
     /// line above it, and the throw toward the main side names and gives that same yes. The computer's own record of each
-    /// card says which yes it took.
+    /// card says which yes it took. The plan's pick is a part of the card's shared draft: the computer reads the phone's,
+    /// and the phone shows another screen's. A computer from before the menu keeps a button for each yes.
     private func verifyAllowMenuPicks() async throws {
         let fixture = try await home("allow-cards")
         let integration = try XCTUnwrap(fixture["integration"] as? String)
@@ -519,6 +520,16 @@ extension PhoneJourney {
         showCard(integration)
         waitForShownBodyRevealed()
         let once = app.buttons["card-action-once"].firstMatch, task = app.buttons["card-action-task"].firstMatch
+        _ = try await home("allow-older-home")
+        XCTAssertTrue(task.waitForPresence(timeout: 40), "An older computer's yeses must each be a button: \(app.debugDescription)")
+        XCTAssertTrue(once.exists && app.buttons["card-action-always"].exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["allow-menu"].exists || reach.exists, "An older computer's card has no menu: \(app.debugDescription)")
+        reveal(once)
+        picture("allow-older-computer")
+        _ = try await home("scene-current-home")
+        XCTAssertTrue(task.waitForAbsence(timeout: 40), "Back on a current computer the yeses are one button: \(app.debugDescription)")
+        self.reach("Live", timeout: 30)
+        waitForShownBodyRevealed()
         XCTAssertTrue(once.waitForPresence(timeout: 10), app.debugDescription)
         XCTAssertEqual(once.label, "Allow only this time")
         XCTAssertFalse(task.exists || app.buttons["card-action-always"].exists, "The card's yeses are one button: \(app.debugDescription)")
@@ -530,10 +541,11 @@ extension PhoneJourney {
         reveal(once)
         once.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["allow-place"].firstMatch.waitForPresence(timeout: 10), "A long press must open the menu: \(app.debugDescription)")
-        pickAllow("task", named: "Allow for this task", on: task, picturing: "allow-integration-menu")
+        pickAllow("task", of: ["once", "task", "place"], named: "Allow for this task", on: task, picturing: "allow-integration-menu")
         XCTAssertTrue(reach.label.contains("in octo/harbour-charts, until the task closes."), reach.label)
         waitForWholeButton(task)
         picture("allow-integration-picked")
+        try await waitForAllowPicked("integration", "task")
         reveal(cardHeading(integration))
         throwCard(right: true, from: cardHeading(integration))
         XCTAssertTrue(undo.waitForPresence(timeout: 10), "The throw must give the picked yes: \(app.debugDescription)")
@@ -545,8 +557,13 @@ extension PhoneJourney {
         let more = app.buttons["card-action-allow-more"].firstMatch, noLimit = app.buttons["card-action-no-limit"].firstMatch
         XCTAssertTrue(more.waitForPresence(timeout: 10), app.debugDescription)
         XCTAssertTrue(more.label.hasSuffix(" more"), "The card starts on more within a limit: \(more.label)")
+        _ = try await home("allow-cards-elsewhere")
+        XCTAssertTrue(noLimit.waitForPresence(timeout: 10), "Another screen's pick must show here: \(app.debugDescription)")
+        XCTAssertFalse(more.exists, app.debugDescription)
+        _ = try await home("allow-cards-elsewhere-start")
+        XCTAssertTrue(more.waitForPresence(timeout: 10), "Another screen's return to the start must show here: \(app.debugDescription)")
         if UIDevice.current.userInterfaceIdiom == .pad { app.typeKey("2", modifierFlags: [.command, .option]) } else { openAllowMenu() }
-        pickAllow("no-limit", named: "Allow with no limit", on: noLimit, picturing: "allow-cost-menu")
+        pickAllow("no-limit", of: ["more", "no-limit"], named: "Allow with no limit", on: noLimit, picturing: "allow-cost-menu")
         XCTAssertEqual(reach.label, "Covers this task and its parts, until the task closes.")
         waitForWholeButton(noLimit)
         picture("allow-cost-picked")
@@ -571,6 +588,12 @@ extension PhoneJourney {
     private func waitForAllowed(_ card: String, _ action: String) async throws {
         let answered = try await readPhoneUntil(10, read: { try await home("allow-cards-answered", method: "GET") }) { $0[card] is String }
         XCTAssertEqual(answered[card] as? String, action, "The computer must take the picked yes: \(answered)")
+    }
+
+    /// The computer's draft of the card holds the yes picked on this phone.
+    private func waitForAllowPicked(_ card: String, _ kind: String) async throws {
+        let picked = try await readPhoneUntil(10, read: { try await home("allow-cards-picked", method: "GET") }) { $0[card] is String }
+        XCTAssertEqual(picked[card] as? String, kind, "The card's draft must hold the pick: \(picked)")
     }
 
     private enum MenuOpening { case chevron, hold, keys }

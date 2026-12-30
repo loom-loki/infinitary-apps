@@ -434,7 +434,8 @@ class CardsSwipeJourney : CardBodyJourney() {
      * The ask, "give the "allow" button a dropdown to select "which kind of yes", rather than adding more and more buttons"
      * (INF-18856's approved plan): on a held change and on a cost limit the picked yes names the button and the line above
      * it, and the throw toward the main side names and gives that same yes. The computer's own record of each card says
-     * which yes it took.
+     * which yes it took. The plan's pick is a part of the card's shared draft: the computer reads the phone's, and the
+     * phone shows another screen's. A computer from before the menu keeps a button for each yes.
      */
     private fun allowMenuPicks() {
         val fixture = home("allow-cards")
@@ -445,6 +446,18 @@ class CardsSwipeJourney : CardBodyJourney() {
         showCard(integration)
         waitForShownBodyRevealed()
         val once = By.res("card-action-once")
+        val task = By.res("card-action-task")
+        reveal(By.res("allow-menu"), "the held change's one Allow button")
+        home("allow-older-home")
+        assertTrue("An older computer's card has no menu\n${dump()}", waitForGone(By.res("allow-menu"), OUT_OF_REACH_MS + REACH_MS))
+        reveal(task, "a button for each of an older computer's yeses")
+        reveal(By.res("card-action-always"), "the older computer's widest yes")
+        reveal(once, "the older computer's narrowest yes")
+        assertFalse("An older computer's card has no line on one yes's reach", exists(reach))
+        picture("allow-older-computer")
+        home("scene-current-home")
+        assertTrue("A current computer's yeses are one button\n${dump()}", waitForGone(task, OUT_OF_REACH_MS + REACH_MS))
+        waitForShownBodyRevealed()
         reveal(By.copy(once).text("Allow only this time"), "the held change's one Allow button")
         assertFalse("The card's yeses are one button", exists(By.res("card-action-task")) || exists(By.res("card-action-always")))
         requireVisible(By.copy(reach).text("Covers this one request."), "how far only this time reaches")
@@ -455,6 +468,7 @@ class CardsSwipeJourney : CardBodyJourney() {
         requireVisible(By.res("card-action-task").text("Allow for this task"), "the button naming the yes picked on it")
         requireVisible(By.copy(reach).textContains("in octo/harbour-charts, until the task closes."), "how far the task's yes reaches")
         picture("allow-integration-picked")
+        waitFor("the card's draft holding the pick") { home("allow-cards-picked", method = "GET").optString("integration") == "task" }
         // The buttons can lie below the fold of a long card; the throw is made by its title.
         reveal(By.res("card-title").text(integration), "the held change's title")
         throwCard(main = true, title = integration)
@@ -464,6 +478,10 @@ class CardsSwipeJourney : CardBodyJourney() {
         showCard(cost)
         waitForShownBodyRevealed()
         reveal(By.res("card-action-allow-more").textEndsWith(" more"), "the cost card starting on more within a limit")
+        home("allow-cards-elsewhere")
+        requireVisible(By.res("card-action-no-limit"), "another screen's pick")
+        home("allow-cards-elsewhere-start")
+        requireVisible(By.res("card-action-allow-more"), "another screen's return to the start")
         reveal(By.res("allow-menu"), "the cost card's Allow menu chevron").tapWhenStill()
         requireVisible(By.res("allow-no-limit"), "the cost card's no limit row")
         picture("allow-cost-menu")

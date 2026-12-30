@@ -618,12 +618,15 @@ import XCTest
         tapOnPhone(chevron)
     }
 
-    /// Picks a yes in the open Allow menu by its kind, and waits until the button on the card names it.
-    func pickAllow(_ kind: String, named words: String, on button: XCUIElement, picturing name: String? = nil) {
+    /// Picks a yes in the open Allow menu by its kind, and waits until the button on the card names it. INF-18856's
+    /// approved plan runs the menu's `rows` from the narrowest yes to the widest, whichever way the menu opens.
+    func pickAllow(_ kind: String, of rows: [String], named words: String, on button: XCUIElement, picturing name: String? = nil) {
         let row = app.buttons["allow-\(kind)"].firstMatch
         XCTAssertTrue(waitForPhonePress(row, timeout: 10), "The menu must offer \(kind): \(app.debugDescription)")
         waitForSteadyTarget(row)
         if let name { picture(name) }
+        let places = rows.map { (kind: $0, top: app.buttons["allow-\($0)"].firstMatch.frame.minY) }
+        XCTAssertEqual(places.sorted { $0.top < $1.top }.map(\.kind), rows, "The menu must run from the narrowest yes to the widest: \(places)")
         tapOnPhone(row)
         XCTAssertTrue(row.waitForAbsence(timeout: 10), "A pick must close the menu: \(app.debugDescription)")
         XCTAssertTrue(button.waitForPresence(timeout: 10), "The button must be the picked yes: \(app.debugDescription)")
@@ -714,7 +717,7 @@ import XCTest
         XCTAssertTrue(onComputer.label.contains("Choose this on a computer"), onComputer.label)
         waitForSteadyTarget(onComputer)
         picture("secrets-use-not-set-up-menu")
-        pickAllow("once", named: "Allow only this time", on: allowHere)
+        pickAllow("once", of: ["once", "short"], named: "Allow only this time", on: allowHere)
         let untouched = try await home("secrets-state", method: "GET")
         XCTAssertEqual((untouched["uses"] as? [[String: Any]])?.first { $0["request"] as? String == unset["request"] as? String }?["state"] as? String,
             "waiting", "Neither the press nor the menu decides the use")
@@ -965,7 +968,7 @@ import XCTest
         for row in 1...3 { XCTAssertTrue(body("Upload nightly build \(row)").waitForPresence(timeout: 20), app.debugDescription) }
         waitUntilEnabled(sharedStart)
         openAllowMenu()
-        pickAllow("once", named: "Allow only this time", on: sharedAllow, picturing: "secrets-shared-menu")
+        pickAllow("once", of: ["once", "task", "always"], named: "Allow only this time", on: sharedAllow, picturing: "secrets-shared-menu")
         XCTAssertFalse(sharedStart.exists, "The card has one Allow button, the picked yes")
         XCTAssertEqual(app.staticTexts["allow-reach"].label, "Covers each ticked run, this once.")
         waitUntilEnabled(sharedAllow)

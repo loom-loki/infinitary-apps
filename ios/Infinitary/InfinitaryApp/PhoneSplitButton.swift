@@ -125,6 +125,8 @@ struct PhoneMenuPress: UIViewRepresentable {
         init() {
             super.init(frame: .zero)
             isPointerInteractionEnabled = true
+            // UIKit otherwise turns the rows over in a menu that opens upward, so its first row is nearest the button.
+            preferredMenuElementOrder = .fixed
             addAction(UIAction { [weak self] _ in self?.press?() }, for: .primaryActionTriggered)
         }
 

@@ -5,6 +5,7 @@ import { CostLimitStore } from "@core/storage/costLimitStore";
 import { openDatabase } from "@core/storage/db";
 import { UsageStore } from "@core/storage/usageStore";
 import { seedTask } from "@core/tasks/seedTask";
+import type { AllowKind } from "@shared/allowMenu";
 import { savedScope } from "@shared/placeFacts";
 import type { IntegrationAsk } from "@shared/writeAsk";
 import { clearPhoneCards } from "./phoneCrewCards";
@@ -109,4 +110,26 @@ export function allowCardsAnswered(core: Core): Record<string, unknown> {
     cost: answered(costCardId(LEDGER.id)),
     limit: withRecord(core, (db) => new CostLimitStore(db).taskLimit(LEDGER.id)?.limit ?? null),
   };
+}
+
+/** The yes each card's draft on the computer holds, which every screen reads; null while it stands on its start. */
+export function allowCardsPicked(core: Core): Record<string, AllowKind | null> {
+  const picked = (id: string) =>
+    core.services.cardDrafts.read().find((one) => one.cardId === id)?.allow ?? null;
+  return { integration: picked(LABELS_CARD), cost: picked(costCardId(LEDGER.id)) };
+}
+
+/** Another screen picks a yes on the cost card's menu, or its start with null, as a window on a Mac would. */
+export async function pickCostElsewhere(core: Core, allow: AllowKind | null) {
+  const cardId = costCardId(LEDGER.id);
+  const card = core.services.supervisor.cards.get(cardId);
+  const now = core.services.cardDrafts.read().find((one) => one.cardId === cardId);
+  return await core.dispatch("inf:cards:draft", [
+    cardId,
+    {
+      since: now?.revision ?? 0,
+      ...(card?.lifecycleId ? { lifecycle: card.lifecycleId } : {}),
+      allow,
+    },
+  ]);
 }

@@ -1129,7 +1129,7 @@ with an older computer each yes is a button of its own.
   the chevron,
   a long press on the words,
   or ⌥⌘2 opens the rows,
-  narrowest yes first,
+  narrowest yes first whichever way the menu opens,
   and those that last until the person ends them stand below a separator.
 - A yes this phone cannot give stays a dim row saying "Choose this on a computer": Always allow and a short read allowance on a Secrets card, and any yes whose action only the computer makes.
   The button then starts on the card's own start if the phone can give it, and otherwise on the narrowest yes it can.
@@ -1146,8 +1146,11 @@ and reads that the button,
 the press and the throw give one yes the card offers and the phone can give.
 The `cards-swipe` part picks a yes on a held change and on a cost limit,
 throws one and taps the other,
-and reads on the computer which yes it took;
+and reads on the computer which yes it took and the pick its draft holds;
+it shows another screen's pick,
+and a button for each yes on a computer without `allow-menu`;
 `testSecretsApprovals` picks Only this time on a shared Secrets card.
+Every pick in these journeys first reads that the open menu's rows stand from the narrowest yes to the widest.
 
 ### Text size
 

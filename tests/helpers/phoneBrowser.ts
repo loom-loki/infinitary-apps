@@ -8,6 +8,7 @@ import { BROWSER_RETURNED_OPENING } from "@core/orchestrator/captainWakes";
 import { BROWSER_SIGN_IN_STEP } from "@core/pi/cardTool";
 import { forkChildProcess } from "@core/sql/forkChildProcess";
 import { seedTask } from "@core/tasks/seedTask";
+import { ALLOW_MENU } from "@shared/allowMenu";
 import { type ChromeEngine, createChromeEngine } from "../../src/main/host/chrome/chromeEngine";
 import { findChrome } from "../../src/main/host/chrome/findChrome";
 import type { Scenario, ScenarioAnswer } from "../e2e/mockProvider";
@@ -360,6 +361,7 @@ const OLDER: Record<string, readonly string[]> = {
   "browser-older-home": ["paced-browser-pictures"],
   "community-older-home": ["community-item-pages", "listed-pictures"],
   "carried-older-home": BEFORE_CALLS,
+  "allow-older-home": [ALLOW_MENU],
 };
 export const olderHome = (command = ""): readonly string[] => {
   const without = OLDER[command];
