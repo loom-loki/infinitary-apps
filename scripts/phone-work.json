@@ -515,12 +515,12 @@
   },
   "cards-swipe": {
     "iphone": {
-      "reads": 968,
-      "launches": 2
+      "reads": 2248,
+      "launches": 4
     },
     "ipad": {
-      "reads": 988,
-      "launches": 2
+      "reads": 2101,
+      "launches": 3
     }
   },
   "call": {
