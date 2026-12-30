@@ -384,7 +384,7 @@ Lo que eliges aparece en una línea sobre los botones y no inicia nada hasta que
 Vale solo para esa tarjeta, y tus otras ventanas también lo muestran.
 Lo que escribas para una tarea manda en esa tarea.
 Elige **Ajustes habituales**, o pulsa Suprimir sobre la flecha, para borrar todo lo elegido.
-En las apps de iPhone, iPad y Android, el botón no tiene flecha y aprueba con los ajustes habituales.
+En las apps de iPhone, iPad y Android, toca la flecha, o mantén presionado el botón, para abrir el mismo menú.
 
 ## Criticar un plan {#critique-a-plan}
 

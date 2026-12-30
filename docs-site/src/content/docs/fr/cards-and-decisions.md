@@ -384,7 +384,7 @@ Ce que tu choisis s’affiche sur une ligne au-dessus des boutons et ne lance ri
 Cela ne vaut que pour cette carte, et tes autres fenêtres l’affichent aussi.
 Ce que tu écris pour une tâche l’emporte pour cette tâche.
 Choisis **Réglages habituels**, ou appuie sur Suppr sur la flèche, pour effacer tous tes choix.
-Dans les apps iPhone, iPad et Android, le bouton n’a pas de flèche et approuve avec les réglages habituels.
+Dans les apps iPhone, iPad et Android, touchez la flèche, ou maintenez le bouton appuyé, pour ouvrir le même menu.
 
 ## Faire critiquer un plan {#critique-a-plan}
 

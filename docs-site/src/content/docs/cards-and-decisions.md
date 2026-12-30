@@ -384,7 +384,7 @@ What you pick shows in one line above the buttons and starts nothing until you p
 It holds on that card only, and your other windows show it too.
 What you type for one task wins for that task.
 Choose **Usual settings**, or press Delete on the arrow, to clear every pick.
-In the iPhone, iPad and Android apps, the button has no arrow and approves with the usual settings.
+In the iPhone, iPad and Android apps, tap the arrow, or hold the button, for the same menu.
 
 ## Critique a plan
 
