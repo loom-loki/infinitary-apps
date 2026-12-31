@@ -977,7 +977,8 @@ export class CrewmateCommands {
     if (!entry) return refused(this.refusedRef(taskId, browser, ref));
     const options = outlineOptions(browser);
     const read = await browser.current.page.nodes();
-    const page = options.typedOnly ? typedHidden(read, browser.current.refs).nodes : read;
+    const typing = options.typedOnly ? typedHidden(read, browser.current.refs) : undefined;
+    const page = typing?.nodes ?? read;
     const nodes = options.hideKeys ? keysHidden(page).nodes : page;
     const at = page.findIndex((item) => item.target === entry.target);
     const node = nodes[at];
@@ -987,7 +988,8 @@ export class CrewmateCommands {
         `${labelOf(entry)} is not on the page now (hidden or removed); run ${browserCommand("snapshot")} to see the page as it is.`,
       );
     }
-    const passage = passageOf(onPage, browser.current.refs, options, pageKeyRule(page));
+    const { refs } = browser.current;
+    const passage = passageOf(onPage, refs, options, pageKeyRule(page), typing?.kept);
     if (passage.hidden) {
       return answer(browser, `${labelOf(entry)} ${HIDDEN_VALUE_WORDS}.`, {
         kind: "around",
