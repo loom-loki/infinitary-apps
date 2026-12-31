@@ -271,7 +271,13 @@ A sign-in that fails shows its reason beside the row or chip it started from (`d
 
 ## A named sign-in
 
-A phone that starts a sign-in names it (`signInId`, the `named-sign-ins` change), and the home runs it apart from the windows' shared step: `NamedSignIns` on the home and the relayed sign-in on a computer that runs work, both told from one record (`SignInFlows`; `docs/ios.md`, "Subscriptions from the phone").
+A phone that starts a sign-in names it (`signInId`,
+the `named-sign-ins` change),
+and the home runs it apart from the windows' shared step:
+`NamedSignIns` on the home and the relayed sign-in on a computer that runs work,
+both told from one record (`SignInFlows`;
+`docs/ios.md`,
+"Subscriptions from the phone").
 Its prompts never show in a window, an answer reaches it only by its id and the prompt it waits on, and Cancel ends that one alone.
 
 ## A computer's own sign-ins

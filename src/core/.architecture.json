@@ -2899,7 +2899,7 @@
     {
       "from": "computers",
       "to": "accounts",
-      "why": "reads cut-off reasons and provider rows and starts client setup on the selected computer"
+      "why": "reads cut-off reasons and provider rows, starts client setup on the selected computer, and starts, answers and stops the sign-ins a phone named"
     },
     {
       "from": "computers",
@@ -3044,7 +3044,7 @@
     {
       "from": "dispatcher",
       "to": "accounts",
-      "why": "makes one account active and moves its tasks, and starts, answers and stops the sign-ins a phone named"
+      "why": "makes one account active and moves its tasks"
     },
     {
       "from": "dispatcher",
@@ -4966,7 +4966,7 @@
           "from": "waiting for an answer",
           "to": "running",
           "why": "the answer named this sign-in and the prompt it waits on",
-          "by": "dispatcher"
+          "by": "computers"
         },
         {
           "from": "waiting for an answer",

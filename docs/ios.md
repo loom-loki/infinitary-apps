@@ -2333,17 +2333,33 @@ The isolated phone check opens no browser: the simulator shares its computer's l
 ## Subscriptions from the phone
 
 A person with only a phone connects a first subscription, adds more, signs in again, renames, pauses and disconnects them, on every phone that controls the first mate.
-The sign-in runs on the computer that keeps the account, over the computer's own actions (`inf:accounts:*`, `inf:auth:*` and the installer of Claude Code): the phone draws its steps, passes on what the person types and keeps nothing.
+The sign-in runs on the computer that keeps the account,
+over the computer's own actions (`inf:accounts:*`,
+`inf:auth:*` and the installer of Claude Code):
+the phone draws its steps,
+passes on what the person types and keeps nothing.
 
 Where the steps open:
 
-- **Home.** While the computer reports its first launch open (`firstRun.gateOpen`), Home leads with "Connect a subscription to begin", the computer's first-launch choices and how many more there are, and the message box says to connect one first.
-- **Intelligence.** Its rows and **Connect another subscription** ("Settings pages in the computer's words").
-- **A card's Sign in.** A `restore-account` action opens that account's own sign-in on the phone, and the card stays until the computer sees the account signed in (`PhoneSwipeDecision.signsIn`); a swipe or a throw never starts one.
+- **Home.**
+  While the computer reports its first launch open (`firstRun.gateOpen`),
+  Home leads with "Connect a subscription to begin",
+  the computer's first-launch choices and how many more there are,
+  and the message box says to connect one first.
+- **Intelligence.**
+  Its rows and **Connect another subscription** ("Settings pages in the computer's words").
+- **A card's Sign in.**
+  A `restore-account` action opens that account's own sign-in on the phone,
+  and the card stays until the computer sees the account signed in (`PhoneSwipeDecision.signsIn`);
+  a swipe or a throw never starts one.
   A lapsed sign-in of the first mate's own account also offers the move to another connected subscription (`move-flagship`).
 
 One script holds the steps, their order and their words for both phone apps: `signInPage` and `signInHomePage` (`src/renderer/src/settings/phoneSignIn.ts`), in the bundle Settings pages use.
-It is a pure step from what was and what happened to what is, what to draw and what to do; `PhoneSubscriptions` runs it, sends its requests and asks for the owner's yes, and `PhoneSubscriptionSheet` draws its step.
+It is a pure step from what was and what happened to what is,
+what to draw and what to do;
+`PhoneSubscriptions` runs it,
+sends its requests and asks for the owner's yes,
+and `PhoneSubscriptionSheet` draws its step.
 
 | Provider | Its steps |
 | --- | --- |
@@ -2355,18 +2371,31 @@ It is a pure step from what was and what happened to what is, what to draw and w
 
 Two rules hold across every order of presses, answers, drops and replies:
 
-- A request to connect, renew or disconnect leaves the phone only after its owner confirmed that one request with Face ID, Touch ID or the passcode; a phone with no passcode is refused and told to set one.
+- A request to connect,
+  renew or disconnect leaves the phone only after its owner confirmed that one request with Face ID,
+  Touch ID or the passcode;
+  a phone with no passcode is refused and told to set one.
 - What is typed reaches only the sign-in that asked for it, and a cancelled sign-in takes nothing.
 
 The phone makes up each sign-in's id and sends it with the request (`signInId`; the `named-sign-ins` change), so asking again after a lost answer is the same sign-in.
-The computer keeps each such sign-in apart (`NamedSignIns`), says it whole after each step (`inf:auth:flow`), and takes an answer only by that id and the prompt it waits on; the phone reads the sign-in again by its id once it is back in reach or in front.
-A typed answer goes over the paired connection straight from the field to that one prompt (`inf:auth:prompt-reply`), never into the script's state, and nothing waits to be sent later: out of reach, the step says so.
+The computer keeps each such sign-in apart (`NamedSignIns`),
+says it whole after each step (`inf:auth:flow`),
+and takes an answer only by that id and the prompt it waits on;
+the phone reads the sign-in again by its id once it is back in reach or in front.
+A typed answer goes over the paired connection straight from the field to that one prompt (`inf:auth:prompt-reply`),
+never into the script's state,
+and nothing waits to be sent later:
+out of reach,
+the step says so.
 A code that ran out offers a new one, a refusal shows the provider's own words, and a computer that restarted meanwhile says to start again.
 On a Mac nobody is logged in to, Claude's step says why Claude cannot sign in there and offers Check again or another subscription (`docs/claude-client.md`, "A Mac nobody is logged in to").
 A computer from before the change is named as the one to update, and an older phone gets the pages it had.
 Custom API connections stay on the computer.
 
-`src/renderer/src/settings/phoneSignIn.test.ts` owns the steps, `tests/phone-sign-in-rules.bounded.test.ts` runs both rules through every order of events up to its bound on the real script and the real `NamedSignIns`, and the subscriptions part of the phone check drives the app against stand-in providers (`tests/helpers/phoneSignIns.ts`); no check signs in to a real provider.
+`src/renderer/src/settings/phoneSignIn.test.ts` owns the steps,
+`tests/phone-sign-in-rules.bounded.test.ts` runs both rules through every order of events up to its bound on the real script and the real `NamedSignIns`,
+and the subscriptions part of the phone check drives the app against stand-in providers (`tests/helpers/phoneSignIns.ts`);
+no check signs in to a real provider.
 
 ## Settings pages in the computer's words
 

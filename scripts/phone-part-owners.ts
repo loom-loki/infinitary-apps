@@ -483,8 +483,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSettingsPlace.swift",
   ] },
   // INF-3563: the Settings list reads its five computer rows in the join-read part too, so what answers them is
-  // both parts'; each page's own drawing is the settings parts'.
-  { parts: [...family("settings"), "join-read"], files: [
+  // both parts'; each page's own drawing is the settings parts'. The subscription's steps come from the same bundle.
+  { parts: [...family("settings"), "join-read", "subscriptions"], files: [
     "ios/Infinitary/InfinitaryApp/SettingsWords.generated.js",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneCommunity.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSettings.swift",
@@ -494,13 +494,14 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryApp/PhoneAutomationPage.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCommunityItemPage.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCommunityPage.swift",
-    "ios/Infinitary/InfinitaryApp/PhoneIntelligencePage.swift",
     "ios/Infinitary/InfinitaryApp/PhoneProjectsPage.swift",
     "ios/Infinitary/InfinitaryApp/PhoneRunbooksPage.swift",
     "ios/Infinitary/InfinitaryApp/PhoneSettingsParts.swift",
     "ios/Infinitary/InfinitaryApp/PhoneUsagePage.swift",
     "ios/Infinitary/SettingsRuntime/settingsWords.ts",
   ] },
+  // Its rows open the subscription's steps, which the subscriptions part drives.
+  { parts: [...family("settings"), "subscriptions"], files: ["ios/Infinitary/InfinitaryApp/PhoneIntelligencePage.swift"] },
   { parts: family("pick"), files: [
     "ios/Infinitary/InfinitaryApp/PhoneMenuTapProbe.swift",
   ] },

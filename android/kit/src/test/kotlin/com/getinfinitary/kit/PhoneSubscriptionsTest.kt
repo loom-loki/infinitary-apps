@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What the app adds to the computer's own steps (docs/android.md, "Subscriptions from the phone"): it asks the owner
+ * What the app adds to the computer's own steps (docs/android/subscriptions.md): it asks the owner
  * once for each `confirm`, sends each request as the script gives it, hands typed words only to the sign-in and prompt
  * the field names, never to the script, and tells the script what came back. The script stand-in answers from a list;
  * what each step says is `phoneSignIn.test.ts`'s, and the rules across every order `phone-sign-in-rules.bounded.test.ts`'s.

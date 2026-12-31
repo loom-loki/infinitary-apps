@@ -291,7 +291,6 @@ describe("unified sign-in channels", () => {
           openExternal: async () => {},
           signal: new AbortController().signal,
         }),
-      named: services.deviceSignIns.named,
       reapplyCustomFile: () => {},
     });
 
@@ -422,7 +421,6 @@ describe("unified sign-in channels", () => {
         stoppable: () => {
           throw new Error("Remote sign-in cannot use a home auth prompt");
         },
-        named: signIns.named,
         reapplyCustomFile: () => {},
       });
       try {
@@ -453,7 +451,6 @@ describe("unified sign-in channels", () => {
       stoppable: () => {
         throw new Error("A named sign-in cannot use the windows' prompt");
       },
-      named: signIns.named,
       reapplyCustomFile: () => {},
     });
     try {
@@ -494,7 +491,6 @@ describe("unified sign-in channels", () => {
           openExternal: async () => {},
           signal: new AbortController().signal,
         }),
-      named: services.deviceSignIns.named,
       reapplyCustomFile: () => {},
     });
     try {
@@ -586,7 +582,6 @@ describe("unified sign-in channels", () => {
     const older = makeDeviceSignIns(["computer-sign-in-enterprise-host"]);
     const stoppable = {
       stoppable: <T>(run: (bridge: never) => Promise<T>) => run({} as never),
-      named: older.signIns.named,
       reapplyCustomFile: () => {},
     };
     const newer = makeDeviceSignIns(["computer-sign-in-another"]);
@@ -666,7 +661,6 @@ describe("unified sign-in channels", () => {
           openExternal: async () => {},
           signal: new AbortController().signal,
         }),
-      named: services.deviceSignIns.named,
       reapplyCustomFile: () => {},
     });
     const sentence = "Mac mini is out of reach, so nothing was sent.";

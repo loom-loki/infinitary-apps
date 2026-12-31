@@ -97,7 +97,7 @@ val PhoneSession.subscriptionsHome: SubscriptionsHome
     }
 
 /**
- * Subscriptions from the phone (docs/android.md, "Subscriptions from the phone"), the iPhone kit's `PhoneSubscriptions`.
+ * Subscriptions from the phone (docs/android/subscriptions.md), the iPhone kit's `PhoneSubscriptions`.
  * The computer's script holds every rule and sentence; this asks the owner's yes, carries requests and hands typed
  * answers to the one sign-in that asked. The sign-in runs and stays on the computer. Everything here is in memory alone,
  * and every member is used on one thread, as the session's are.

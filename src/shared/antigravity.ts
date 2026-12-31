@@ -107,6 +107,7 @@ export const ANTIGRAVITY_CLI_INSTALL_URL =
 
 /** The line Google's install page gives for the program, by the computer's system. */
 export function antigravityInstallCommand(platform: string): string {
+  // i18n-exempt: a line to run, the same in every language.
   return platform === "win32"
     ? "irm https://antigravity.google/cli/install.ps1 | iex"
     : "curl -fsSL https://antigravity.google/cli/install.sh | bash";

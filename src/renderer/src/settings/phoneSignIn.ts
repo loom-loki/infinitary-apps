@@ -427,7 +427,7 @@ function start(
           keyOnly(providerId) ? "api_key" : "oauth",
           {
             signInId: fresh,
-            ...(state.deviceId ? { deviceId: state.deviceId } : {}),
+            deviceId: state.deviceId,
             ...(state.enterpriseHost ? { enterpriseHost: state.enterpriseHost } : {}),
           },
         ],
@@ -461,10 +461,7 @@ function again(
       }),
       request: {
         channel: "inf:accounts:sign-in",
-        args: [
-          account.id,
-          { signInId: fresh, ...(state.deviceId ? { deviceId: state.deviceId } : {}) },
-        ],
+        args: [account.id, { signInId: fresh, deviceId: state.deviceId }],
       },
       does: "start",
     },
@@ -659,7 +656,7 @@ function open(
   deviceId: string | undefined,
   effects: PhoneSignInEffect[],
 ): PhoneSignInState {
-  const next = { ...to, ...(deviceId ? { deviceId } : {}), cancels: state.cancels };
+  const next = { ...to, deviceId, cancels: state.cancels };
   lookForClients(next, effects);
   effects.push({ do: "refresh" });
   return next;
@@ -681,6 +678,11 @@ function accountOn(key: string): { accountId: string; deviceId?: string } {
   return at > 0 && at < key.length - 1
     ? { accountId: key.slice(0, at), deviceId: key.slice(at + 1) }
     : { accountId: key };
+}
+
+/** Whether this would be the home's first account. */
+function isFirst(state: PhoneSignInState, facts: PhoneSignInFacts): boolean {
+  return !state.deviceId && facts.accounts.length === 0;
 }
 
 function deviceOf(state: PhoneSignInState, facts: PhoneSignInFacts): DeviceSignIns | undefined {
@@ -801,15 +803,16 @@ function body(state: PhoneSignInState, facts: PhoneSignInFacts): PhoneSignInStep
     };
 
   switch (state.at) {
-    case "choose": {
-      const first = !state.deviceId && facts.accounts.length === 0;
+    case "choose":
       return {
-        ...base("choose", first ? m.shellGateTitle() : m.settingsPhoneConnectAnother()),
-        lines: first ? [m.settingsPhoneConnectNeedsOne({ computer })] : [],
+        ...base(
+          "choose",
+          isFirst(state, facts) ? m.shellGateTitle() : m.settingsPhoneConnectAnother(),
+        ),
+        lines: isFirst(state, facts) ? [m.settingsPhoneConnectNeedsOne({ computer })] : [],
         choices: choices(offered(state, facts), state.more),
         foot: m.settingsPhoneConnectStay({ computer }),
       };
-    }
     case "warning":
       return state.providerId === ANTIGRAVITY_PROVIDER_ID
         ? {

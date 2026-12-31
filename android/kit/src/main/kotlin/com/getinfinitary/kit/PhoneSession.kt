@@ -357,7 +357,7 @@ class PhoneSession(
      */
     var onSignInPage: ((PhoneSignInPage) -> Unit)? = null
     var onSignInEnded: ((String) -> Unit)? = null
-    /** A sign-in some phone or window named, whole after one of its steps (docs/android.md, "Subscriptions from the phone"). */
+    /** A sign-in some phone or window named, whole after one of its steps (docs/android/subscriptions.md). */
     var onSignInFlow: ((JsonElement) -> Unit)? = null
     /** The computer takes a sign-in's return from this phone (`sign-in-return`), said in its welcome or folded into major 16. */
     var homeTakesSignInReturn = false; private set

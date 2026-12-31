@@ -124,6 +124,7 @@ import {
 import { phonePreviewDrawer, startPhoneShare } from "./phoneShareCard";
 import { standInSignIns } from "./phoneSignIns";
 import { phoneSshControls } from "./phoneSsh";
+import { clearForCharacter, emptyCards } from "./phoneStage";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
 import { discardChart, longActivity, seedTaskList, updateTaskList } from "./phoneTaskFixtures";
@@ -2740,14 +2741,7 @@ export async function startPhoneHome(
           result = { ok: true };
           break;
         case "POST empty-cards":
-          // A note leaves through its own Got it; the corner only puts a card aside (INF-2794).
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
+          await emptyCards(core);
           result = { ok: true };
           break;
         case "POST stream-reset":
@@ -2826,23 +2820,8 @@ export async function startPhoneHome(
         case "POST character-fixture": {
           // INF-82: the actual first mate holds a turn; never emit a synthetic busy event.
           await until(() => !firstmateBusy);
-          // The previous journey's crew note is obsolete for this fixture. Its author withdraws it:
-          // reading this ordinary note would wake that crew and produce another Rivet count card.
-          for (const card of await core.dispatch("inf:cards:list", [])) {
-            const crew = card.author === "crewmate" ? card.taskId : undefined;
-            if (card.author === "firstmate" || crew)
-              core.services.supervisor.closeCard(
-                card.id,
-                crew ? { kind: "crewmate", taskId: crew } : { kind: "firstmate" },
-                "Character fixture",
-              );
-          }
-          // A card the phone saw stays ended on the stage (INF-3071); closing it tells nobody.
-          for (const card of await core.dispatch("inf:cards:list", []))
-            if (card.ended) await core.dispatch("inf:cards:close", [card.id]);
-          const remaining = (await core.dispatch("inf:cards:list", [])).map((card) => card.author);
-          if (remaining.length) throw new Error(`The stage keeps cards by ${remaining.join(", ")}`);
-          result = { text: FM_SEAT_HOLD_MARKER, cards: remaining.length, busy: firstmateBusy };
+          await clearForCharacter(core);
+          result = { text: FM_SEAT_HOLD_MARKER, cards: 0, busy: firstmateBusy };
           observations.push({ check: "character-fixture", result });
           break;
         }

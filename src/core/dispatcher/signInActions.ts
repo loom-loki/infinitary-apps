@@ -1,6 +1,4 @@
 import type { CoreInvokeChannel, InvokeRequest, InvokeResponse } from "@shared/ipc";
-import type { NamedSignIns } from "../accounts/namedSignIns";
-import type { SignInBridge } from "../computers/computers";
 import type { CoreServices } from "../coreServices";
 import type { AuthInteractionBridge } from "../pi/piAuth";
 
@@ -19,6 +17,7 @@ type SignInActionChannel = Extract<
   | "inf:accounts:sign-in"
   | "inf:accounts:use-saved-reset"
   | "inf:accounts:use-saved-resets"
+  | "inf:auth:flow"
   | "inf:forges:sign-in"
   | "inf:forges:sign-in-browser"
   | "inf:forges:sign-in-key"
@@ -36,8 +35,6 @@ export type SignInActionHandlers = {
 
 export type SignInActionHelpers = {
   stoppable: <T>(run: (bridge: AuthInteractionBridge) => Promise<T>) => Promise<T>;
-  /** The home's own sign-ins a view named (`named-sign-ins.md`). */
-  named: NamedSignIns;
   reapplyCustomFile: () => void;
 };
 
@@ -56,18 +53,6 @@ export function signInActionHandlers(
     claudeSignInEnded: (accountId: string) => services.claudeSignInEnded(accountId),
   };
 
-  /** Runs a home sign-in: under the asking view's name when it gave one, else with the windows' shared prompt. */
-  const atHome = <T extends { id: string } | { signInId: string }>(
-    signInId: string | undefined,
-    what: { providerId: string; accountId?: string },
-    run: (bridge: SignInBridge) => Promise<T>,
-  ): Promise<T | { signInId: string }> =>
-    signInId === undefined
-      ? run(bridge)
-      : Promise.resolve(
-          helpers.named.start(signInId, what, (stoppable) => run({ ...bridge, stoppable })),
-        );
-
   return {
     "inf:accounts:custom:profiles": (deviceId) => at(deviceId).custom.profiles(),
     "inf:accounts:custom:review": (baseUrl, mode, pem, deviceId) =>
@@ -82,30 +67,30 @@ export function signInActionHandlers(
       at(deviceId).custom.save(draftId, paused, { reapplyCustomFile: helpers.reapplyCustomFile }),
     "inf:accounts:custom:recheck": (accountId, deviceId) => at(deviceId).custom.recheck(accountId),
 
-    "inf:accounts:add": async (providerId, type, options) => {
-      const { enterpriseHost, deviceId, signInId } = options ?? {};
-      if (deviceId === undefined)
-        return atHome(signInId, { providerId }, (run) =>
-          at(undefined).add(providerId, type, { enterpriseHost }, run),
-        );
-      const connectedAtHome = (await services.vault.views()).some((account) => account.connected);
-      return at(deviceId).add(
+    "inf:accounts:add": async (providerId, type, options) =>
+      at(options?.deviceId).add(
         providerId,
         type,
-        { enterpriseHost, connectedAtHome, signInId },
+        {
+          enterpriseHost: options?.enterpriseHost,
+          signInId: options?.signInId,
+          ...(options?.deviceId
+            ? {
+                connectedAtHome: (await services.vault.views()).some(
+                  (account) => account.connected,
+                ),
+              }
+            : {}),
+        },
         bridge,
-      );
-    },
-    "inf:accounts:sign-in": async (accountId, options) => {
-      const { another, deviceId, signInId } = options ?? {};
-      if (deviceId !== undefined)
-        return at(deviceId).signIn(accountId, { another, signInId }, bridge);
-      const providerId = signInId && services.vault.get(accountId)?.providerId;
-      if (signInId && !providerId) throw new Error("The account is no longer registered.");
-      return atHome(signInId, { providerId: providerId || "", accountId }, (run) =>
-        at(undefined).signIn(accountId, { another }, run),
-      );
-    },
+      ),
+    "inf:accounts:sign-in": (accountId, options) =>
+      at(options?.deviceId).signIn(
+        accountId,
+        { another: options?.another, signInId: options?.signInId },
+        bridge,
+      ),
+    "inf:auth:flow": (signInId) => services.deviceSignIns.flows.view(signInId),
 
     "inf:accounts:use-saved-reset": (accountId, options) => {
       const where = { deviceId: options?.deviceId };

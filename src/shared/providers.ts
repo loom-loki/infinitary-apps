@@ -529,6 +529,14 @@ export function githubEnterpriseHost(input: string): string | null {
   }
 }
 
+/** The Enterprise host a sign-in was asked for, none when it names none; refused in words when it is no such address. */
+export function askedEnterpriseHost(input: string | undefined): string | undefined {
+  if (input === undefined) return undefined;
+  const host = githubEnterpriseHost(input);
+  if (!host) throw new Error(CODE_STEP_WORDS.badEnterprise);
+  return host;
+}
+
 /**
  * True when `id` is in the offered catalog (connect UI, routing, login). A
  * coming-soon provider is in the catalog but not offered.

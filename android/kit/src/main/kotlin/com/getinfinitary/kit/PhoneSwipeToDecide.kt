@@ -211,7 +211,7 @@ object PhoneSwipeDecision {
     }
 
     /**
-     * Whether an action signs a subscription in, which this phone does (docs/android.md, "Subscriptions from the phone"). It
+     * Whether an action signs a subscription in, which this phone does (docs/android/subscriptions.md). It
      * opens a sheet and answers nothing yet, so no throw presses it.
      */
     fun signsIn(action: JsonElement): Boolean {

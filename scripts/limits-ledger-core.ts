@@ -942,6 +942,10 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/pi/openRouterRefusal.ts": {
     BUSY_WAIT_MAX_MS: physical("the turn fails in words that name the busy key, and the app's own retry takes over"),
   },
+  // Each waiting sign-in holds a program or a poll open on the home, and a view names as many as it sends.
+  "src/core/accounts/namedSignIns.ts": {
+    RUNNING_MAX: physical("the ninth is refused in words that say to finish or cancel one, and each ends by itself once its code does"),
+  },
   // OpenRouter limits how often one address may read its key.
   "src/core/accounts/ownAccounts.ts": {
     SPENDING_LIMIT_ASK_MS: outside("Recheck allowance reads the key at once; the hold also ends at its reset"),

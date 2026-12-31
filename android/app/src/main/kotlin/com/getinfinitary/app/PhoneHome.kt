@@ -203,7 +203,7 @@ class PhoneHome(
 
     /**
      * Connecting and managing the computer's subscriptions, kept with the session rather than a window, so a sign-in under
-     * way outlives a rotation; the sample has none (docs/android.md, "Subscriptions from the phone").
+     * way outlives a rotation; the sample has none (docs/android/subscriptions.md).
      */
     fun subscriptions(session: PhoneSession): PhoneSubscriptions? =
         if (session.isSample) null else subscriptions.getOrPut(session) {
