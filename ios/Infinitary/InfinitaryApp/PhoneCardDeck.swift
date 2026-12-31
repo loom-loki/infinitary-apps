@@ -1417,7 +1417,7 @@ extension PhoneCards {
     private func sendVerified(_ entry: PhoneSwipeHold<PhoneSwipePreparedSend>.Entry) {
         let id = entry.version.cardID
         let live = stack.first(where: { $0.id == id })
-        guard session.canChange, let live, PhoneSwipeCardVersion(live) == entry.version else {
+        guard session.canChange, let live, PhoneSwipeCardVersion(live) == entry.version, session.cardDrafts.typed.takesPress(on: live) else {
             deck.hold.settled(id)
             giveBack(entry.payload)
             let words = !session.canChange ? notSentForReach
