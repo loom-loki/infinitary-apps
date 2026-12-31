@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { BrowserKey } from "@core/browser/keys";
 import {
   applyDrawn,
+  applyEditors,
   applyMarks,
   applyScreen,
   applyTextLayout,
@@ -36,6 +37,7 @@ import { focusedField } from "./pageField";
 import { answerScript, type Holding, holdPage, newHolding } from "./pageHold";
 import { leaveAsked } from "./pageLeaving";
 import { inputsBesideStill, takeStill, WATCH_QUALITY } from "./pageStill";
+import { focusElement, type PageElement } from "./pageTyping";
 import { cropPng } from "./pngCrop";
 import { POINTER_BUTTONS } from "./pointerArrival";
 import { PageFrames, type SessionSend } from "./taskBrowserFrames";
@@ -69,16 +71,6 @@ const KEYS: Record<BrowserKey, KeyDef> = {
   Home: { key: "Home", code: "Home", keyCode: 36 },
   End: { key: "End", code: "End", keyCode: 35 },
 };
-
-/** Select what a field holds, so the text typed next replaces it. */
-const SELECT_ALL = `function () {
-  if (typeof this.select === "function") { this.select(); return; }
-  const range = document.createRange();
-  range.selectNodeContents(this);
-  const selection = getSelection();
-  selection.removeAllRanges();
-  selection.addRange(range);
-}`;
 
 /** The engine's own permissions a yes to each ask grants: none for a passkey, which the page's call itself asks. */
 const ASK_PERMISSIONS: Record<HostAskKind, readonly AskPermission[]> = {
@@ -1112,6 +1104,23 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
     return resolved.object?.objectId;
   };
 
+  const elementOf = (target: number): PageElement => {
+    const { sessionId, node } = placed(target);
+    return {
+      focus: () => sendTo("DOM.focus", { backendNodeId: node }, sessionId),
+      call: async (functionDeclaration) => {
+        const objectId = await objectOf(target);
+        if (!objectId) return undefined;
+        const { result } = await sendTo<{ result?: { value?: unknown } }>(
+          "Runtime.callFunctionOn",
+          { objectId, functionDeclaration, returnByValue: true },
+          sessionId,
+        );
+        return result?.value;
+      },
+    };
+  };
+
   const boxOf = async (target: number, scroll = true): Promise<HostBrowserBox | null> => {
     try {
       const at = frames.placeOf(target);
@@ -1254,14 +1263,16 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
             { computedStyles: [...SNAPSHOT_STYLES], includeDOMRects: false },
             sessionId,
           );
-          const drawn = applyDrawn(applyTyped(nodes, snapshot), {
+          const drawn = applyDrawn(applyTyped(applyEditors(nodes, snapshot), snapshot), {
             drawnTyped: unreadTyped(snapshot, placed ? nodes : []),
             drawnText: drawnText(snapshot, placed ? nodes : []),
           });
           const marked = applyMarks(applyTextLayout(drawn, snapshot), marksFromSnapshot(snapshot));
           return sessionId ? marked : applyScreen(marked, screenFromSnapshot(snapshot, state.size));
         } catch {
-          return applyDrawn(applyTyped(nodes, undefined), { drawnTyped: ["unknown"] });
+          return applyDrawn(applyTyped(applyEditors(nodes, undefined), undefined), {
+            drawnTyped: ["unknown"],
+          });
         }
       });
     },
@@ -1326,20 +1337,8 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       }
       return true;
     },
-    focus: async (target, options) => {
-      // Typing then goes to the page's own session, which sends it to the focused frame.
-      const { sessionId, node } = placed(target);
-      await sendTo("DOM.focus", { backendNodeId: node }, sessionId);
-      if (!options?.selectAll) return;
-      const objectId = await objectOf(target);
-      if (objectId) {
-        await sendTo(
-          "Runtime.callFunctionOn",
-          { objectId, functionDeclaration: SELECT_ALL },
-          sessionId,
-        );
-      }
-    },
+    // Typing then goes to the page's own session, which sends it to the focused frame.
+    focus: async (target, options) => focusElement(elementOf(target), options),
     insertText: async (text) => {
       await act("Input.insertText", [{ text }]);
     },
