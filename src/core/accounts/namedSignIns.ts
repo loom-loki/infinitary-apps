@@ -4,9 +4,7 @@ import type { SignInBridge } from "../computers/computers";
 import type { AuthInteractionBridge } from "../pi/piAuth";
 import type { SignInFlows } from "./signInFlows";
 
-const CANCELLED = "Sign in cancelled";
-/** More than a person starts; it only keeps a view from starting them without end. */
-const RUNNING_MAX = 8;
+const cancelled = () => new Error("Sign in cancelled");
 
 type Running = {
   readonly abort: AbortController;
@@ -47,8 +45,6 @@ export class NamedSignIns {
         throw new Error("That sign-in is for another account.");
       return { signInId };
     }
-    if (this.running.size >= RUNNING_MAX)
-      throw new Error("Too many sign-ins are waiting. Finish or cancel one first.");
     const entry: Running = { abort: new AbortController() };
     this.running.set(signInId, entry);
     this.flows.begin({ signInId, ...what });
@@ -99,7 +95,7 @@ export class NamedSignIns {
     const waiting = entry.waiting;
     entry.waiting = undefined;
     entry.abort.abort();
-    waiting?.reject(new Error(CANCELLED));
+    waiting?.reject(cancelled());
     this.flows.asks(signInId, undefined);
     return { ok: true };
   }
@@ -109,9 +105,9 @@ export class NamedSignIns {
       signal: entry.abort.signal,
       prompt: (prompt) =>
         new Promise<string>((resolve, reject) => {
-          if (entry.abort.signal.aborted) return reject(new Error(CANCELLED));
+          if (entry.abort.signal.aborted) return reject(cancelled());
           // A flow asks one thing at a time: a newer prompt takes the place of the one before.
-          entry.waiting?.reject(new Error(CANCELLED));
+          entry.waiting?.reject(cancelled());
           entry.waiting = { promptId: prompt.promptId, resolve, reject };
           this.flows.step(signInId, { kind: "prompt", prompt });
         }),
@@ -123,7 +119,7 @@ export class NamedSignIns {
   }
 
   private end(signInId: string, ended: SignInStep, stop?: "no-login-session"): void {
-    this.running.get(signInId)?.waiting?.reject(new Error(CANCELLED));
+    this.running.get(signInId)?.waiting?.reject(cancelled());
     this.running.delete(signInId);
     this.flows.step(signInId, ended, stop);
   }
