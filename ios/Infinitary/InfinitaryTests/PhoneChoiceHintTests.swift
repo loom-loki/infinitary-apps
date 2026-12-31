@@ -13,7 +13,7 @@ final class PhoneChoiceHintTests: XCTestCase {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: PhoneReviewSplit(
-            id: "critique", label: "Critique", follows: line, kind: .secondary, armed: false, sending: false, keys: false,
+            cardID: "plan", id: "critique", label: "Critique", follows: line, kind: .secondary, armed: false, sending: false, keys: false,
             pick: nil, read: { .null }, choose: { _ in }, press: {}
         ))
         window.makeKeyAndVisible()

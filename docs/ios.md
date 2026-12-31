@@ -1131,7 +1131,10 @@ with an older computer each yes is a button of its own.
   or ⌥⌘2 opens the rows,
   narrowest yes first whichever way the menu opens,
   and those that last until the person ends them stand below a separator.
-- A yes this phone cannot give stays a dim row saying "Choose this on a computer": Always allow and a short read allowance on a Secrets card, and any yes whose action only the computer makes.
+- A yes this phone cannot give stays a dim row saying "Choose this on a computer":
+  For this project,
+  Always allow and a short read allowance on a Secrets card,
+  and any yes whose action only the computer makes.
   The button then starts on the card's own start if the phone can give it, and otherwise on the narrowest yes it can.
 - A pick starts nothing.
   It is a part of the card's draft ("Unsent picks on the phone" above), so every other screen shows it, and it goes back to the start once a revision no longer offers it.
