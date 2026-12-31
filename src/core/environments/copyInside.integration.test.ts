@@ -506,8 +506,7 @@ git submodule update -q --init --recursive && git commit -qm library || exit 1`;
         expect(repositories.includes(at), `${at}: ${does.join("; ")}`).toBe(lost);
     expect(cases).toHaveLength(92);
 
-    const gone = repositories.map((at) => `rm -rf '${at}'`);
-    await run(enter, `${gone.join("\n")}\ngit commit -qam 'without them'`, cwd);
+    await run(enter, "rm -rf vendor kits; git commit -qam 'without them'", cwd);
     await here.close(TASK);
     expect(computer.containers.size).toBe(0);
     expect(await git(repo, ["log", "-1", "--format=%s", "inf/task"])).toBe("without them");
