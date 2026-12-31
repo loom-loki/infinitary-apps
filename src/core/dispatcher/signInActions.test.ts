@@ -291,6 +291,7 @@ describe("unified sign-in channels", () => {
           openExternal: async () => {},
           signal: new AbortController().signal,
         }),
+      named: services.deviceSignIns.named,
       reapplyCustomFile: () => {},
     });
 
@@ -421,6 +422,7 @@ describe("unified sign-in channels", () => {
         stoppable: () => {
           throw new Error("Remote sign-in cannot use a home auth prompt");
         },
+        named: signIns.named,
         reapplyCustomFile: () => {},
       });
       try {
@@ -441,6 +443,46 @@ describe("unified sign-in channels", () => {
     },
   );
 
+  it("starts a sign-in a view named at home or on that computer, and never on the windows' shared prompt", async () => {
+    const { signIns, asked } = makeDeviceSignIns([]);
+    const { services, homeCalls } = makeServices(signIns);
+    Object.assign(services.vault, {
+      get: (id: string) => (id === MINI_ACCOUNT.id ? MINI_ACCOUNT : undefined),
+    });
+    const handlers = signInActionHandlers(services, {
+      stoppable: () => {
+        throw new Error("A named sign-in cannot use the windows' prompt");
+      },
+      named: signIns.named,
+      reapplyCustomFile: () => {},
+    });
+    try {
+      const add = handlers["inf:accounts:add"];
+      expect(await add("openai-codex", "oauth", { signInId: "one" })).toEqual({ signInId: "one" });
+      await vi.waitFor(() =>
+        expect(signIns.flows.view("one")?.ended).toEqual({
+          outcome: "signed-in",
+          accountId: MINI_ACCOUNT.id,
+        }),
+      );
+      const again = handlers["inf:accounts:sign-in"];
+      expect(await again(MINI_ACCOUNT.id, { signInId: "two" })).toEqual({ signInId: "two" });
+      await vi.waitFor(() => expect(homeCalls).toContain("home:accounts:sign-in"));
+      await expect(again("acct-gone", { signInId: "three" })).rejects.toThrow("no longer");
+
+      asked.length = 0;
+      const there = { signInId: "four", deviceId: "mini" };
+      expect(await add("openai-codex", "oauth", there)).toEqual({ signInId: "four" });
+      expect(asked.at(-1)?.args[0]).toMatchObject({ signInId: "four" });
+      // Asked twice, as a phone does when an answer is lost, it runs once.
+      expect(await add("openai-codex", "oauth", there)).toEqual({ signInId: "four" });
+      expect(asked.filter((call) => call.channel === "inf:sign-ins:start")).toHaveLength(1);
+      expect(signIns.flows.view("four")).toMatchObject({ deviceId: "mini" });
+    } finally {
+      signIns.dispose();
+    }
+  });
+
   it("refuses actions for an out-of-reach computer without mutating home state", async () => {
     const { signIns } = makeDeviceSignIns([], false);
     const { services, homeCalls } = makeServices(signIns);
@@ -452,6 +494,7 @@ describe("unified sign-in channels", () => {
           openExternal: async () => {},
           signal: new AbortController().signal,
         }),
+      named: services.deviceSignIns.named,
       reapplyCustomFile: () => {},
     });
     try {
@@ -540,11 +583,12 @@ describe("unified sign-in channels", () => {
   // Approved work-computer plan, part 2: a work computer's row signs in with
   // another Google account there, refused in words by a computer without the change.
   it("carries Sign in with another account to that computer's inf:sign-ins:start only when it lists the change", async () => {
+    const older = makeDeviceSignIns(["computer-sign-in-enterprise-host"]);
     const stoppable = {
       stoppable: <T>(run: (bridge: never) => Promise<T>) => run({} as never),
+      named: older.signIns.named,
       reapplyCustomFile: () => {},
     };
-    const older = makeDeviceSignIns(["computer-sign-in-enterprise-host"]);
     const newer = makeDeviceSignIns(["computer-sign-in-another"]);
     try {
       await older.signIns.refresh("mini");
@@ -622,6 +666,7 @@ describe("unified sign-in channels", () => {
           openExternal: async () => {},
           signal: new AbortController().signal,
         }),
+      named: services.deviceSignIns.named,
       reapplyCustomFile: () => {},
     });
     const sentence = "Mac mini is out of reach, so nothing was sent.";

@@ -338,6 +338,8 @@ class PhoneSession(
     val settingsRevision: StateFlow<Int> = _settingsRevision.asStateFlow()
     /** The computer previews an automation's dates from its own next run when named beside its schedule (`automation-preview-rule`). */
     var homePreviewsRule = false; private set
+    /** Whether the computer runs a sign-in under the name this phone gives it (`named-sign-ins`). */
+    var homeNamesSignIns = false; private set
 
     /**
      * Whether the computer searches the public list of shared runbooks and panels (`community-find`), and whether it says
@@ -355,6 +357,8 @@ class PhoneSession(
      */
     var onSignInPage: ((PhoneSignInPage) -> Unit)? = null
     var onSignInEnded: ((String) -> Unit)? = null
+    /** A sign-in some phone or window named, whole after one of its steps (docs/android.md, "Subscriptions from the phone"). */
+    var onSignInFlow: ((JsonElement) -> Unit)? = null
     /** The computer takes a sign-in's return from this phone (`sign-in-return`), said in its welcome or folded into major 16. */
     var homeTakesSignInReturn = false; private set
     /** The computer removes a client file kept before its account signs in. */
@@ -992,6 +996,7 @@ class PhoneSession(
         _homeTakesChoiceAttachments.value = PhoneContract.choiceAttachments in changes
         _homeWorksOwnThemes.value = PhoneContract.ownThemesWorked in changes
         homePreviewsRule = PhoneContract.automationPreviewRule in changes
+        homeNamesSignIns = PhoneContract.namedSignIns in changes
         homeFindsShared = PhoneContract.communityFind in changes
         homeKeepsOwn = PhoneContract.communityTabs in changes
         homeShowsItems = PhoneContract.communityItemPages in changes
@@ -1095,6 +1100,9 @@ class PhoneSession(
                 // A page opens only as it is asked; an ending still ends the wait after a reconnect.
                 channel == "inf:app:sign-in-page" && !replayed -> PhoneSignInPage.read(payload)?.let { onSignInPage?.invoke(it) }
                 channel == "inf:app:sign-in-ended" -> payload["id"].text?.let { onSignInEnded?.invoke(it) }
+                channel == PhoneRequest.`authFlow`.raw && payload != null -> onSignInFlow?.invoke(payload)
+                // The last usable subscription came or went, which opens or closes Home's way to a first one.
+                channel == "inf:models:changed" && !replayed -> refresh(PhoneRequest.`firstRun`.raw, socket)
                 channel == "inf:save:unconfirmed" -> say(PhoneMessages.`recordNotOnDisk`())
                 channel == "inf:secrets:changed" -> onSecretsChanged?.invoke()
                 channel == "inf:card-links" && homeSharesCards -> PhoneCardLinks.View.read(payload)?.let { _cardLinks.value = it }

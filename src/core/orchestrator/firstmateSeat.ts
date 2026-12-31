@@ -1651,11 +1651,19 @@ export class FirstmateSeat {
     if (turnFailureReason(message, true, summaryRefused) === "sign_in") {
       const account = this.seatAccount();
       const access = account ? this.options.flagship?.accessOf(account) : undefined;
+      const from =
+        (account ? this.options.flagship?.providerOf(account) : undefined) ??
+        this.boundSeat?.provider;
+      const flagshipMove = from ? this.options.flagship?.otherProviderOption(from) : undefined;
       this.options.supervisor.cards.hostCards.addAuthDecisionCard(
         FIRSTMATE_SIGN_IN_CARD_ID,
         "firstmate",
         this.signInCardBody(),
-        { ...(account ? { account } : {}), ...(access ? { access } : {}) },
+        {
+          ...(account ? { account } : {}),
+          ...(access ? { access } : {}),
+          ...(flagshipMove ? { flagshipMove } : {}),
+        },
       );
       return;
     }

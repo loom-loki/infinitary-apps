@@ -200,6 +200,10 @@ Không hành động nào trả lời thẻ hay thay đổi công việc của b
 Cài đặt của điện thoại có hai phía, chọn ở trên cùng.
 **Thuyền phó** chứa cài đặt của máy tính bạn: hàng của máy, rồi **Dự án**, **Trí tuệ**, **Quy trình**, **Sử dụng**, **Tự động hóa**, **Tích hợp** và **Cộng đồng**, bằng chính ngôn từ của máy tính.
 Trang của máy tính bạn còn cho biết điện thoại này làm được gì ở đó, hiển thị Infinitary trên máy tính đó và chứa **Tailscale trong ứng dụng này**.
+Trong **Trí tuệ**, nhấn một tài khoản để đăng nhập lại, đổi tên, tạm dừng hoặc ngắt kết nối tài khoản đó, hoặc nhấn **Kết nối gói đăng ký khác**.
+Máy tính của bạn hoàn tất mỗi lần đăng nhập và giữ thông tin đó; điện thoại không giữ gì cả.
+Điện thoại hỏi Face ID, vân tay hoặc mật mã của bạn trước khi kết nối, gia hạn hoặc ngắt kết nối một gói đăng ký, nên hãy đặt mật mã trên điện thoại trước.
+Khi thuyền phó của bạn chưa có gói đăng ký nào, màn hình chính của điện thoại mở đầu bằng **Kết nối gói đăng ký để bắt đầu**.
 **Cộng đồng** có ba mặt: **Tìm** tìm các quy trình và bảng mọi người chia sẻ, **Đã thêm** cập nhật hoặc gỡ những gì bạn đã thêm, và **Của tôi** chia sẻ những gì bạn làm ra hoặc rút lại.
 Trong **Tìm**, nhấn một mục để mở trang của nó, có những gì bên trong, hình của bảng, các phiên bản và **Báo cáo**.
 Thêm, chia sẻ và rút lại đều hỏi bạn trước trên một thẻ, cùng một thẻ như trên máy tính của bạn.

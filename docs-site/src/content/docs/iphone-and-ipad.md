@@ -200,6 +200,10 @@ No action answers a card or changes your work.
 The phone's Settings has two sides, chosen at its top.
 **First mate** holds your computer's settings: its row, then **Projects**, **Intelligence**, **Runbooks**, **Usage**, **Automation**, **Integrations** and **Community**, in your computer's own words.
 Your computer's page also says what this phone can do there, shows Infinitary on that computer and holds **Tailscale in this app**.
+Under **Intelligence**, press an account to sign in to it again, rename it, pause it or disconnect it, or press **Connect another subscription**.
+Your computer finishes each sign-in and keeps it; your phone keeps nothing.
+Your phone asks for Face ID, your fingerprint or your passcode before it connects, renews or disconnects a subscription, so set a passcode on it first.
+When your first mate has no subscription yet, the phone's home leads with **Connect a subscription to begin**.
 **Community** has three sides: **Find** searches the runbooks and panels people share, **Added** updates or removes the ones you added, and **Mine** shares what you made or takes it back.
 Under **Find**, press an item to open its page, with what is in it, a panel's picture, its versions and **Report**.
 Adding, sharing and taking back each ask you on a card first, the same card as on your computer.

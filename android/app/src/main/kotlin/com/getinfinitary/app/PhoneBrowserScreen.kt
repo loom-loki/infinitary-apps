@@ -156,13 +156,14 @@ data class PhoneBrowserOpening(
 }
 
 /** A fingerprint, a face or the screen lock, asked afresh each time: no earlier answer is reused. */
-internal fun browserGate(context: Context): PhoneBrowserGate {
+internal fun browserGate(context: Context): PhoneBrowserGate = PhoneBrowserGate { ownerAnswer(context, PhoneMessages.phoneBrowserConfirm()) }
+
+/** Whether the person at this phone is its owner, said now and for `reason` alone. */
+internal suspend fun ownerAnswer(context: Context, reason: String): PhoneBrowserGate.Answer {
     val app = context.applicationContext
-    return PhoneBrowserGate {
-        if (app.getSystemService(KeyguardManager::class.java)?.isDeviceSecure != true) return@PhoneBrowserGate PhoneBrowserGate.Answer.NoLock
-        val yes = (app as? PhoneApp)?.approvalPrompt?.confirm(PhoneMessages.phoneApprovalPromptTitle(), PhoneMessages.phoneBrowserConfirm(), anyStrength = true)
-        if (yes == true) PhoneBrowserGate.Answer.Yes else PhoneBrowserGate.Answer.No
-    }
+    if (app.getSystemService(KeyguardManager::class.java)?.isDeviceSecure != true) return PhoneBrowserGate.Answer.NoLock
+    val yes = (app as? PhoneApp)?.approvalPrompt?.confirm(PhoneMessages.phoneApprovalPromptTitle(), reason, anyStrength = true)
+    return if (yes == true) PhoneBrowserGate.Answer.Yes else PhoneBrowserGate.Answer.No
 }
 
 /**

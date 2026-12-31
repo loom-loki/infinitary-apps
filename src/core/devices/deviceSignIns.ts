@@ -33,6 +33,8 @@ import {
   signInPlace,
 } from "@shared/signIns";
 import { savedUseOn } from "../../shared/accountUseOn";
+import { NamedSignIns } from "../accounts/namedSignIns";
+import { SignInFlows } from "../accounts/signInFlows";
 import { oneAntigravityRow } from "../antigravity/oneAccount";
 import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
 import { accountWords } from "../codex/savedResets";
@@ -160,6 +162,10 @@ export type DeviceSignInsOptions = {
 };
 
 export class DeviceSignIns {
+  /** Every sign-in a view named, the home's own included (`named-sign-ins.md`). */
+  readonly flows = new SignInFlows((flow) => this.options.emit("inf:auth:flow", flow));
+  /** The ones that run on the home itself. */
+  readonly named = new NamedSignIns(this.flows);
   private projection:
     | Record<"own" | "narrowed", Map<ComputerSignIns | null, ComputerSignIns | null>>
     | undefined;
@@ -355,10 +361,29 @@ export class DeviceSignIns {
     enterpriseHost?: string,
     connectedAtHome = false,
     another?: true,
+    named?: string,
   ): Promise<{ signInId: string }> {
     const device = this.computer(deviceId);
     const words = signInPlace({ ...device, onThisMac: device.onThisMac === true });
-    const signInId = randomBytes(16).toString("base64url");
+    if (named) {
+      const known = this.flows.view(named);
+      if (known) {
+        if (
+          known.deviceId !== deviceId ||
+          known.providerId !== providerId ||
+          known.accountId !== accountId
+        )
+          throw new Error("That sign-in is for another account.");
+        return { signInId: named };
+      }
+      this.flows.begin({
+        signInId: named,
+        deviceId,
+        providerId,
+        ...(accountId ? { accountId } : {}),
+      });
+    }
+    const signInId = named ?? randomBytes(16).toString("base64url");
     if (
       !accountId &&
       this.takesUseOn(deviceId) &&
@@ -430,6 +455,7 @@ export class DeviceSignIns {
     deviceId: string,
     accountId: string,
     another?: true,
+    named?: string,
   ): Promise<{ signInId: string }> {
     this.computer(deviceId);
     const account = this.said
@@ -447,6 +473,7 @@ export class DeviceSignIns {
       undefined,
       false,
       another,
+      named,
     );
   }
 
@@ -1307,6 +1334,7 @@ export class DeviceSignIns {
       throw new Error("That sign-in is no longer waiting for an answer.");
     const { prompt: _prompt, ...answered } = running;
     this.running.set(signInId, answered);
+    this.flows.asks(signInId, undefined);
     this.push();
     try {
       await this.options.work.ask(running.deviceId, "inf:sign-ins:answer", [
@@ -1317,6 +1345,7 @@ export class DeviceSignIns {
       // a newer step or an end that arrived while the order was on its way.
       if (this.running.get(signInId) === answered) {
         this.running.set(signInId, running);
+        this.flows.asks(signInId, running.prompt);
         this.push();
       }
       throw reachable(error, this.who(running.deviceId));
@@ -1576,6 +1605,7 @@ export class DeviceSignIns {
       step,
     };
     this.options.emit("inf:devices:sign-in", event);
+    this.flows.step(signInId, step);
   }
 
   private reachSaid = "";

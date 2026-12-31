@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   ANTIGRAVITY_PROVIDER_ID,
   antigravityChipInstallNote,
+  antigravityInstallCommand,
   antigravityInstallLink,
   antigravityMissingText,
 } from "@shared/antigravity";
@@ -219,6 +220,7 @@ export class AntigravityAuthBackend implements AccountBackend {
       note: antigravityChipInstallNote(),
       detail: antigravityMissingText(undefined, appFound),
       link: antigravityInstallLink(),
+      command: antigravityInstallCommand(hostPlatform()),
       ...(appFound ? { appFound } : {}),
     };
   }

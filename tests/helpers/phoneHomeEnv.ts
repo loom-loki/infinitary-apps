@@ -11,6 +11,8 @@ export type PhoneHomeStarts = {
   call?: boolean;
   /** The real command process, without which no crewmate is given a browser (tests/helpers/phoneBrowser.ts). */
   browser?: boolean;
+  /** No subscription connected yet, and stand-in providers to connect (tests/helpers/phoneSignIns.ts). */
+  subscriptions?: boolean;
 };
 
 /**

@@ -65,6 +65,7 @@ struct PhoneCards<Content: View>: View {
     /// The card updates "N new" came back to after showing every new card once, which it does not come back to again.
     @State private var newReturned: Set<String> = []
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(PhoneSubscriptions.self) private var subscriptions: PhoneSubscriptions?
     /// Home's row: the computer's cards, then the cards the panels put up on this phone, as the Mac's stack holds both.
     var stack: [PhoneCard] {
         let own = panels?.stackCards ?? []
@@ -98,6 +99,8 @@ struct PhoneCards<Content: View>: View {
                 } else {
                     cardRow
                 }
+            } else if let subscriptions, subscriptions.leadsHome, let home = subscriptions.home {
+                PhoneConnectHome(session: session, subscriptions: subscriptions, home: home, pan: scenePan)
             } else if session.showsStageGreeting {
                 PhoneStageGreeting(session: session, pan: scenePan)
             } else {

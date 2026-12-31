@@ -668,6 +668,39 @@ describe("FirstmateAgent flagship binding (broker phase 6)", () => {
     expect((t.sessions[1] as FakeSession).prompts[0]).toContain("second");
   });
 
+  it("offers another connected subscription on a lapsed sign-in's card, and the move takes the card down", async () => {
+    const t = setupWithFlagship({
+      accounts: [
+        { id: "acct_codex", providerId: "openai-codex", label: "Work", enabled: true },
+        { id: "acct_grok", providerId: "xai", label: "Personal", enabled: true },
+      ],
+      availableModels: [
+        { provider: "openai-codex", id: "gpt-5.5" },
+        { provider: "xai", id: "grok-4.6" },
+      ],
+      catalog: [
+        { provider: "codex", id: "gpt-5.5", label: "gpt-5.5" },
+        { provider: "grok", id: "grok-4.6", label: "grok-4.6" },
+      ],
+    });
+    t.setHeadroom("acct_codex", 80);
+    t.setHeadroom("acct_grok", 61);
+    await t.agent.converse("hello");
+    (t.sessions[0] as FakeSession).rejectNextPrompt("401 invalid token");
+    await tick();
+    const card = t.cards().find((each) => each.id === "card-fm-auth") as Card;
+    expect(card.actions.map((action) => [action.id, action.variant])).toEqual([
+      ["sign-in", "primary"],
+      ["move-flagship", "secondary"],
+    ]);
+
+    t.supervisor.cardActions.act(card.id, "move-flagship");
+    await tick();
+    expect(t.settings.getFirstmateAccount()).toBe("acct_grok");
+    expect(runtimeKind(t.specs[1])).toBe("runtime-acct_grok");
+    expect(t.cards().map((each) => each.id)).not.toContain("card-fm-auth");
+  });
+
   it("benches with the rung-3 card when nothing has headroom, then resumes on refresh", async () => {
     const t = setupWithFlagship({
       accounts: [{ id: "acct_a", providerId: "openai-codex", label: "Personal", enabled: true }],

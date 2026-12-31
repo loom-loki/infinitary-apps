@@ -13,7 +13,7 @@ const family = (name: string) => ALL.filter((part) => part.split("-")[0] === nam
 const SETTINGS = [
   "join-read", "join-activity", "join-away", "talk-drafts", "cards-swipe", "google", "settings-pages",
   "settings-community", "settings-items", "languages", "sample", "panels", "fold", "take-over", "move-reach", "push", "homes", "tailscale", "talk-compose", "rest", "big-home",
-  "cards-capture",
+  "cards-capture", "subscriptions",
 ];
 const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   // The launch path: what every part builds, signs, starts and draws from launch through joining to Home's first card,
@@ -426,6 +426,12 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   ] },
   // The keys of a task's browser, whose words still being composed an app-hosted check reads (PhoneBrowserKeysTests).
   { parts: ["browser", "rest"], files: ["ios/Infinitary/InfinitaryApp/PhoneBrowserSurface.swift"] },
+  // INF-24981: the computer's subscriptions from the phone. Every other part's computer has one, so Home never leads with it.
+  { parts: ["subscriptions"], files: [
+    "ios/Infinitary/InfinitaryApp/PhoneSubscriptionSheet.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSubscriptions.swift",
+    "tests/helpers/phoneSignIns.ts",
+  ] },
   // Outside request #1382: a task's browser on the phone. Its page and rules are the kit's own tests' too.
   { parts: ["browser"], files: [
     "ios/Infinitary/InfinitaryApp/PhoneBrowserScreen.swift",

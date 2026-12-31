@@ -122,6 +122,7 @@ import {
   seedRunningPhoneSettings,
 } from "./phoneSettings";
 import { phonePreviewDrawer, startPhoneShare } from "./phoneShareCard";
+import { standInSignIns } from "./phoneSignIns";
 import { phoneSshControls } from "./phoneSsh";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
@@ -170,8 +171,11 @@ export async function startPhoneHome(
   const paths = appPathsFor(userData);
   mkdirSync(paths.authDir, { recursive: true });
   // The held-turn script streams Anthropic tool results; Pi still owns every model session.
+  const signIns = options.subscriptions ? standInSignIns(root) : undefined;
   const models = JSON.parse(mockModelsJson(provider.port));
   models.providers[MOCK_PROVIDER_ID].api = "anthropic-messages";
+  // A computer nobody connected a subscription to yet serves no model at all.
+  if (signIns) models.providers = {};
   writeFileSync(
     paths.modelsPath,
     JSON.stringify(options.launch ? prepareLaunchHome(models) : models),
@@ -235,6 +239,7 @@ export async function startPhoneHome(
       },
     },
   });
+  signIns?.installs(core);
   const scene = phoneSceneFixture(core, userData, () => connection.settled());
   const driftCard = phoneSceneDrift(core);
   const google = phoneGoogleControls(core, googleStandIn);
@@ -595,6 +600,7 @@ export async function startPhoneHome(
         )
           cardRequests.push({ channel, args });
         newCards.refuse(channel, args);
+        signIns?.heard(channel);
         taskBrowser.heard(channel);
         if (channel === "inf:cards:draft")
           draftChanges.push(structuredClone((args as unknown[])[1]));
@@ -1881,6 +1887,7 @@ export async function startPhoneHome(
         case "POST carried-older-home":
         case "POST browser-older-home":
         case "POST community-older-home":
+        case "POST subscriptions-older-home":
           await connection.close();
           connection = connect(PROTOCOL_VERSION, true, undefined, olderHome(command));
           await connection.settled();
@@ -3071,6 +3078,7 @@ export async function startPhoneHome(
           result ??= await call?.command(core, `${request.method} ${command}`, () =>
             controlBody(request),
           );
+          result ??= await signIns?.command(core, `${request.method} ${command}`);
           result ??= await panels.command(`${request.method} ${command}`);
           result ??= await bigHome.command(`${request.method} ${command}`, () =>
             controlBody(request),
@@ -3178,6 +3186,7 @@ export async function startPhoneHome(
       stopConversationReading();
       google.close();
       await core.dispose();
+      signIns?.close();
       await settingsSeed?.close();
       await provider.close();
       await googleStandIn.close();

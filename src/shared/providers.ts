@@ -28,6 +28,8 @@ export const unavailableSchema = z.object({
   detail: z.string(),
   link: z.object({ label: z.string(), url: z.string() }).optional(),
   appFound: z.boolean().optional(),
+  /** The line that installs it on that computer, for someone who is not at it (`named-sign-ins.md`). */
+  command: z.string().optional(),
   /**
    * The provider is off for now (`isComingSoonProvider`), not missing a
    * program: the window says the computer's own words, never an install

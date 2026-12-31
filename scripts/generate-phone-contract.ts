@@ -45,6 +45,11 @@ const requests = {
   // computer's own actions (docs/ios.md, "Settings pages in the computer's words").
   accounts: "inf:accounts:list", quota: "inf:quota:snapshot", providers: "inf:auth:providers",
   devicesShown: "inf:devices:shown", deviceSignIns: "inf:devices:sign-ins", firstmateAccount: "inf:settings:firstmate-account:get",
+  // Connecting, renewing and managing subscriptions from the phone (docs/ios.md, "Subscriptions from the phone").
+  accountAdd: "inf:accounts:add", accountSignIn: "inf:accounts:sign-in", accountRemove: "inf:accounts:remove",
+  accountRename: "inf:accounts:rename", accountEnabled: "inf:accounts:set-enabled",
+  authAnswer: "inf:auth:prompt-reply", authCancel: "inf:auth:cancel", authFlow: "inf:auth:flow",
+  missingClients: "inf:auth:missing-clients", installClient: "inf:auth:install-client",
   automations: "inf:automation:list", automationHistory: "inf:automation:history", automationPreview: "inf:automation:preview",
   automationProjects: "inf:projects:list",
   // A change to a project file's rule, applied from the phone's rule page (docs/project-files.md, "Apply").
@@ -308,6 +313,9 @@ try {
   const automationSeveralTimesChange = "automation-several-times";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${automationSeveralTimesChange}.md`))) throw new Error(`No contract change ${automationSeveralTimesChange}`);
   // The phone names a rule's id beside its schedule in a preview only to a home that lists it.
+  // The phone names each sign-in it starts, and hears and answers only that one, once its home lists this change.
+  const namedSignInsChange = "named-sign-ins";
+  if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${namedSignInsChange}.md`))) throw new Error(`No contract change ${namedSignInsChange}`);
   const automationPreviewRuleChange = "automation-preview-rule";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${automationPreviewRuleChange}.md`))) throw new Error(`No contract change ${automationPreviewRuleChange}`);
   // The phone finds shared runbooks and panels, and adds one, only through a home that lists the first; it reads what the
@@ -532,6 +540,8 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     public static let crewGroupingNone = ${JSON.stringify(crewGroupingNoneChange)}
     public static let automationSeveralTimes = ${JSON.stringify(automationSeveralTimesChange)}
     public static let automationPreviewRule = ${JSON.stringify(automationPreviewRuleChange)}
+    /// The home runs a sign-in under the name its phone gave it, for that phone alone.
+    public static let namedSignIns = ${JSON.stringify(namedSignInsChange)}
     public static let communityFind = ${JSON.stringify(communityFindChange)}
     public static let communityTabs = ${JSON.stringify(communityTabsChange)}
     public static let communityItemPages = ${JSON.stringify(communityItemPagesChange)}
@@ -829,7 +839,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
       callsOffered: callsOfferedChange, liveVoiceSources: liveVoiceSourcesChange, callVoiceMoves: callVoiceMovesChange,
       callVoiceHeldPresses: callVoiceHeldPressesChange, callOutput: callOutputChange, callVoiceCardIds: callVoiceCardIdsChange, callVoiceSections: callVoiceSectionsChange, callBetweenParts: callBetweenPartsChange, cardsDelta: cardsDeltaChange, changedCards: CARDS_DELTA_CHANNEL, callTurns: callTurnsChange, callElsewhere: callElsewhereChange, callTurnsKept: CALL_TURNS_KEPT, callEndLimited: callEndLimitedChange, callLive, firstmateTurn, callAudioInRate: CALL_AUDIO_IN_RATE, callAudioOutRate: CALL_AUDIO_OUT_RATE,
       takeBackMessage: takeBackChange, ownThemesWorked: ownThemesChange, themeLooks: themeLooksChange, crewGrouping: crewGroupingChange, crewGroupingNone: crewGroupingNoneChange,
-      automationSeveralTimes: automationSeveralTimesChange, automationPreviewRule: automationPreviewRuleChange,
+      automationSeveralTimes: automationSeveralTimesChange, automationPreviewRule: automationPreviewRuleChange, namedSignIns: namedSignInsChange,
       communityFind: communityFindChange, communityTabs: communityTabsChange,
       communityItemPages: communityItemPagesChange, listedPictures: listedPicturesChange,
       projectFileRules: projectFileRulesChange, integrationUseOn: integrationUseOnChange, automationEventFact: automationEventFactChange,

@@ -144,6 +144,7 @@ import com.getinfinitary.kit.PhoneSecrets
 import com.getinfinitary.kit.PhoneSession
 import com.getinfinitary.kit.PhoneSwipeCardState
 import com.getinfinitary.kit.PhoneSwipeCardVersion
+import com.getinfinitary.kit.PhoneSubscriptions
 import com.getinfinitary.kit.PhoneSwipeDecision
 import com.getinfinitary.kit.PhoneSwipeOutcome
 import com.getinfinitary.kit.PhoneShown
@@ -232,7 +233,9 @@ fun HomeStage(
     val turned by session.lastTurn.collectPart { it != null }
     // The iPhone's `showsStageGreeting`: once setup is done and before the first mate's first turn.
     val greets = greetingDraft != null && firstRun?.showsStageGreeting == true && !turned
-    if (stage.isEmpty() && greets) StageGreeting(session, scene, focus, modifier.fillMaxWidth(), frosted, openTask, greetingDraft!!)
+    val connect = connectHome(session)
+    if (stage.isEmpty() && connect != null) ConnectHome(session, connect, scene, focus, modifier.fillMaxWidth(), frosted, openTask)
+    else if (stage.isEmpty() && greets) StageGreeting(session, scene, focus, modifier.fillMaxWidth(), frosted, openTask, greetingDraft!!)
     else if (stage.isEmpty()) CrewStage(session, scene, focus, modifier.fillMaxWidth(), frosted, openTask)
     else if (swipe) CardDeck(session, stage, bodies, fieldPhotos, modifier, panels, pagerKeys, keeper, typing, pagerAside, snug, inView, onHidePast, scene)
     else CardRow(session, stage, bodies, fieldPhotos, modifier, panels, pagerKeys, keeper, typing, pagerAside, snug, inView, onHidePast)
@@ -761,6 +764,7 @@ internal fun CardPage(
     }
     // Infinitary's own Secrets cards: a use this phone may allow, an ask's masked fields and a bring's tick rows.
     val secrets = LocalSecrets.current
+    val subscriptions = LocalSubscriptions.current
     secrets?.approvals?.collectAsState()?.value
     secrets?.key?.collectAsState()?.value
     val computer = session.mac.collectAsState().value.name
@@ -1105,6 +1109,14 @@ internal fun CardPage(
         }
     }
 
+    /** The card stays up until the computer sees the account signed in: this only opens the steps. */
+    fun signIn(action: JsonElement) {
+        val steps = subscriptions ?: return session.say(PhoneMessages.`phoneCardsDoThisOn`(`computer` = computer), card.id)
+        deck?.flush?.invoke()
+        val account = action["effect"]["arg"].text
+        if (account != null) perform { steps.signInAgain(account); null } else steps.connect(from = PhoneSubscriptions.Place.Home)
+    }
+
     /** A live note's one button, Done or Got it, built as [prepareChoice] builds a footer action's. */
     fun prepareNoteDone(): CardSend? {
         if (!drawNow.ready) return null
@@ -1160,6 +1172,7 @@ internal fun CardPage(
         if (action["confirmDiscard"].flag) { discard = action; return }
         if (PhoneTheirs.carefulQuestion(card.value, action) != null) { careful = action; return }
         if (PhoneSecrets.onComputer(action, card)) { session.say(PhoneMessages.`phoneCardsDoThisOn`(`computer` = computer), card.id); return }
+        if (PhoneSwipeDecision.signsIn(action)) { signIn(action); return }
         if (PhoneSwipeDecision.opensBrowser(action)) { openBrowser(action); return }
         if (ask != null && PhoneSecretAsk.isKeep(action)) { deck?.flush?.invoke(); keepSecrets(ask); return }
         if (bring != null && PhoneSecretBring.isBring(action)) { deck?.flush?.invoke(); bringSecrets(bring); return }

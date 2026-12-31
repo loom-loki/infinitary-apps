@@ -200,6 +200,10 @@ Ninguna acción responde una tarjeta ni cambia tu trabajo.
 La Configuración del teléfono tiene dos lados, que se eligen en su parte superior.
 **Primer oficial** reúne los ajustes de tu computadora: su fila, luego **Proyectos**, **Inteligencia**, **Manuales**, **Uso**, **Automatización**, **Integraciones** y **Comunidad**, con las propias palabras de tu computadora.
 La página de tu computadora también dice lo que este teléfono puede hacer allí, muestra Infinitary en esa computadora y contiene **Tailscale en esta app**.
+En **Inteligencia**, toca una cuenta para volver a iniciar sesión en ella, cambiarle el nombre, pausarla o desconectarla, o toca **Conectar otra suscripción**.
+Tu computadora termina cada inicio de sesión y lo guarda; tu teléfono no guarda nada.
+Tu teléfono pide Face ID, tu huella o tu código antes de conectar, renovar o desconectar una suscripción, así que primero configura un código en él.
+Cuando tu primer oficial todavía no tiene ninguna suscripción, el inicio del teléfono empieza con **Conecta una suscripción para empezar**.
 **Comunidad** tiene tres lados: **Buscar** encuentra los manuales y paneles que comparte la gente, **Agregados** actualiza o quita los que agregaste y **Míos** comparte lo que hiciste o lo retira.
 En **Buscar**, toca un elemento para abrir su página, con lo que contiene, la imagen si es un panel, sus versiones y **Denunciar**.
 Agregar, compartir y retirar te preguntan primero en una tarjeta, la misma que en tu computadora.

@@ -411,6 +411,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
             override val canChange = true
             override val name = mac.name
             override val previewsRule = false
+            override val manages = false
         }
         val settings = PhoneSettings(home, script = null)
         compose.setContent {
@@ -476,6 +477,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
             override val canChange = true
             override val name = mac.name
             override val previewsRule = false
+            override val manages = false
         }
         val settings = PhoneSettings(home, script = null)
         compose.setContent {

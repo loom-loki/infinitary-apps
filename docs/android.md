@@ -695,9 +695,9 @@ The script speaks the app's language (`catalog_language`), set before the first 
 Settings reads all five as it opens, and a page the computer refuses stays off the list; out of reach each keeps its last reading.
 The open page reads again when the computer comes into reach and once the computer's words about accounts, allowance, projects or runbooks settle (`PhoneSession.settingsRevision`), and Usage on new work too; Intelligence also reads every ten seconds and Automation every thirty.
 On a phone the computer lets only read, and out of reach, every page shows with its switches and buttons off.
-Signing in, and making, changing or deleting, stay on the computer, and each page's last line says where.
+A subscription is connected and changed from Intelligence ("Subscriptions from the phone"); making, changing or deleting anything else stays on the computer, and each page's last line says where.
 Intelligence picks one computer at a time where other computers run work, with its pills, the warn dot after a computer's name while it needs a look and TalkBack reading why, as on the iPhone.
-Intelligence and Usage only show;
+Intelligence's rows open what the phone may do with an account and Usage only shows;
 Automation's rows,
 each its name ending in the row's arrow over its schedule and next run,
 with its one button at those lines' end as on the iPhone,
@@ -716,6 +716,15 @@ Turn back on and Remove on an added one,
 as on the iPhone.
 Every row, button, switch and choice is a keyboard stop: the arrows and Tab move among them, Enter or Space presses one, the left and right arrows step a choice, its options stacked one a line at a large text size or not, an automation's Right reaches its button, and Escape or Back goes back one page.
 `PhoneSettingsTest` checks, on a real session over a stand-in computer, that a phone that may only read or is out of reach sends no change from any page, and that each page keeps its last reading out of reach; the settings-pages journey drives the pages on a home that holds accounts, rules, usage, projects and runbooks (`tests/helpers/phoneSettings.ts`), on a phone and the tablet.
+
+#### Subscriptions from the phone
+
+A phone that controls the first mate connects, renews, renames, pauses and disconnects subscriptions with the iPhone's steps and rules, from Home on a first mate with none, from Intelligence and from a card's Sign in (`docs/ios.md`, "Subscriptions from the phone").
+The steps come from the same script as the Settings pages; the kit's `PhoneSubscriptions` runs it, and `SubscriptionSheet.kt` draws its step.
+The owner confirms each connection, renewal and disconnection with the fingerprint, face or screen lock (`BiometricPrompt`), and a phone with no screen lock is refused and told to set one.
+A provider's page opens in a Custom Tab, or in the phone's browser where none offers them, and the sheet reads its sign-in again by its id as the app comes back in front.
+A typed code or key is never saved with the screen's state, so a rotation keeps the step and drops the words.
+`PhoneSubscriptionsTest` holds what the app adds to the script, and the `subscriptions` journey drives it against stand-in providers (`tests/helpers/phoneSignIns.ts`), on a phone and the tablet.
 
 #### Google in Settings
 

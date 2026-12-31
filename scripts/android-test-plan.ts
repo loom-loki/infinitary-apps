@@ -52,6 +52,8 @@ export type AndroidPartRow = {
   call?: boolean;
   /** The part's crewmate is given a browser, so the runner starts its home with the command process that needs (`tests/helpers/phoneBrowser.ts`). */
   browser?: boolean;
+  /** The part connects the computer's first subscription, so the runner starts its home with none and stand-in providers (`tests/helpers/phoneSignIns.ts`). */
+  subscriptions?: boolean;
 } & (
   | { devices?: undefined; onlyOn?: undefined }
   | { devices: readonly AndroidTier[]; why: string; onlyOn?: true }
@@ -201,6 +203,8 @@ export const ANDROID_PARTS = [
   { name: "take-over", test: "com.getinfinitary.app.journeys.TakeOverJourney", iphone: "take-over", standby: true },
   // A task's browser from the phone (docs/android/task-browser.md), in the Chrome on the computer that runs it.
   { name: "browser", test: "com.getinfinitary.app.journeys.BrowserJourney", iphone: "browser", browser: true, devices: ["tablet"], why: "the page is laid out for the tablet's own room, and a keyboard's Ctrl L types an address" },
+  // A computer's subscriptions from the phone (docs/android.md, "Subscriptions from the phone"), against stand-in providers.
+  { name: "subscriptions", test: "com.getinfinitary.app.journeys.SubscriptionsJourney", iphone: "subscriptions", subscriptions: true, devices: ["tablet"], why: "the first subscription's choices stand in the wide layout's Home, and the steps open as a sheet over it and over Settings" },
   // A move's reach check asked of the phone, and Reach it at another address while the computer is out of reach.
   { name: "move-reach", test: "com.getinfinitary.app.journeys.MoveReachJourney", iphone: "move-reach", reach: true, devices: ["tablet"], why: "Your computer opens as a sheet half the tablet's height, which must open whole as the keyboard comes up for its address field" },
   // The keyboard's room over a card (docs/android.md, "Home cards"): these parts read the screen through `KeyboardJourney`

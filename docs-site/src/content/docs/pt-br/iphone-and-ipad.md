@@ -200,6 +200,10 @@ Nenhuma ação responde a um cartão ou muda seu trabalho.
 Os Ajustes do celular têm dois lados, escolhidos no topo.
 **Imediato** reúne os ajustes do seu computador: a linha dele, depois **Projetos**, **Inteligência**, **Manuais**, **Uso**, **Automação**, **Integrações** e **Comunidade**, com as mesmas palavras do seu computador.
 A página do seu computador também diz o que este celular pode fazer lá, mostra o Infinitary naquele computador e traz **Tailscale neste app**.
+Em **Inteligência**, toque em uma conta para fazer login nela de novo, renomeá-la, pausá-la ou desconectá-la, ou toque em **Conectar outra assinatura**.
+Seu computador conclui cada login e o guarda; seu celular não guarda nada.
+Seu celular pede o Face ID, sua impressão digital ou seu código antes de conectar, renovar ou desconectar uma assinatura, então defina um código nele primeiro.
+Quando seu imediato ainda não tem nenhuma assinatura, o início do celular começa com **Conecte uma assinatura para começar**.
 **Comunidade** tem três lados: **Buscar** encontra os manuais e painéis que as pessoas compartilham, **Adicionados** atualiza ou remove os que você adicionou, e **Meus** compartilha o que você fez ou o retira.
 Em **Buscar**, toque em um item para abrir a página dele, com o que há nele, a imagem se for um painel, as versões e **Denunciar**.
 Adicionar, compartilhar e retirar perguntam a você primeiro em um cartão, o mesmo que no seu computador.

@@ -70,6 +70,7 @@ extension PhoneCardPane {
         guard host.cardReady else { return }
         deckBridge?.flushBeforeTap?()
         if onMac(action) { host.notice = PhoneMessages.phoneCardsDoThisOn(computer: session.mac.name); return }
+        if PhoneSwipeDecision.signsIn(action) { signIn(action); return }
         if PhoneSwipeDecision.opensBrowser(action) { openBrowser(action); return }
         if PhoneSecretAsk.isKeep(action) {
             if let ask = PhoneSecretAsk.of(card) { CharacterCues.pressed(card.id); keepSecrets(ask) }
@@ -89,6 +90,13 @@ extension PhoneCardPane {
             let sent = await dispatchPrepared(prepared, flyOff: flyDirection)
             if sent { host.chosen = true; onSent() }
         }
+    }
+
+    /// The card stays up until the computer sees the account signed in: this only opens the steps.
+    private func signIn(_ action: PhoneJSON) {
+        guard let subscriptions else { host.notice = PhoneMessages.phoneCardsDoThisOn(computer: session.mac.name); return }
+        if let account = action["effect"]["arg"].text { perform { await subscriptions.signInAgain(account) } }
+        else { subscriptions.connect(from: .home) }
     }
 
     /// The press takes control on the computer and leaves the card up until Return control, so the card stays, its words

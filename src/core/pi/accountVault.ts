@@ -371,11 +371,14 @@ export class AccountVault {
         ...(enterpriseHost ? { enterpriseHost } : {}),
         ...claudeLoginContext(providerId, id, this.liveAccounts(), (a) => this.refFor(a)),
       });
+      const label = await this.suggestedLabel(providerId, backend, ref);
+      // A cancel can land after the provider finished: a cancelled sign-in adds no account.
+      if (bridge.signal?.aborted) throw new Error("Sign in cancelled");
       const record: AccountRecord = {
         id,
         providerId,
         kind: type === "oauth" ? "subscription_oauth" : "api_key",
-        label: await this.suggestedLabel(providerId, backend, ref),
+        label,
         enabled: true,
         createdAt: Date.now(),
         lastConnectedAt: Date.now(),

@@ -360,6 +360,7 @@ const OLDER: Record<string, readonly string[]> = {
   "browser-older-home": ["paced-browser-pictures"],
   "community-older-home": ["community-item-pages", "listed-pictures"],
   "carried-older-home": BEFORE_CALLS,
+  "subscriptions-older-home": ["named-sign-ins"],
 };
 export const olderHome = (command = ""): readonly string[] => {
   const without = OLDER[command];

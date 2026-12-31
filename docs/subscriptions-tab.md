@@ -269,6 +269,11 @@ When GitHub does not answer with a username, the account keeps its positional na
 A sign-in that fails shows its reason beside the row or chip it started from (`data-settings-error="sign-in"`), not at the foot of the tab.
 `src/shared/providers.test.ts` owns the Enterprise address check, and `tests/e2e/copilot-sign-in.spec.ts` the journey.
 
+## A named sign-in
+
+A phone that starts a sign-in names it (`signInId`, the `named-sign-ins` change), and the home runs it apart from the windows' shared step: `NamedSignIns` on the home and the relayed sign-in on a computer that runs work, both told from one record (`SignInFlows`; `docs/ios.md`, "Subscriptions from the phone").
+Its prompts never show in a window, an answer reaches it only by its id and the prompt it waits on, and Cancel ends that one alone.
+
 ## A computer's own sign-ins
 
 Once a computer that runs work is on the list (`docs/helper.md`,

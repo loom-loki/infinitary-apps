@@ -67,7 +67,7 @@ import { releaseNotesViewSchema } from "./releaseTracking";
 import { computerResourcesSchema } from "./resources";
 import { sharingViewSchema } from "./sharing";
 import { SIGN_IN_PAGE_MAX } from "./signInAddress";
-import { deviceSignInEventSchema, deviceSignInsSchema } from "./signIns";
+import { deviceSignInEventSchema, deviceSignInsSchema, namedSignInFlowSchema } from "./signIns";
 import { standbyViewsSchema } from "./standby";
 import { deviceTailscaleSchema, tailscaleStatusSchema } from "./tailscale";
 import { taskBrowserFrameSchema } from "./taskBrowser";
@@ -382,6 +382,8 @@ export const pushContract = {
   "inf:cards:notified": { payload: z.object({}), surface: "host" },
   "inf:auth:prompt": { payload: authPromptSchema, surface: "core" },
   "inf:auth:notice": { payload: authNoticeSchema, surface: "core" },
+  // A sign-in the asking view named, whole after each step (`named-sign-ins`).
+  "inf:auth:flow": { payload: namedSignInFlowSchema, surface: "core" },
   "inf:quota": { payload: quotaSnapshotViewSchema, surface: "core" },
   "inf:models:changed": { payload: okSchema, surface: "core" },
   // The live board, whole, rebuilt from SQLite after each commit and

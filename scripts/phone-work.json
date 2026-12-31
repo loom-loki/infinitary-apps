@@ -327,6 +327,16 @@
       "launches": 1
     }
   },
+  "subscriptions": {
+    "iphone": {
+      "reads": 1000,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 1000,
+      "launches": 1
+    }
+  },
   "move-reach": {
     "ipad": {
       "reads": 478,

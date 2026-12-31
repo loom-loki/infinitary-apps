@@ -23,14 +23,17 @@ struct PhoneBrowserOpening: Identifiable, Equatable {
 
 extension PhoneBrowserGate {
     /// Face ID, a fingerprint or the passcode, asked afresh each time: no earlier answer is reused.
-    static let phone = PhoneBrowserGate {
+    static let phone = PhoneBrowserGate { await owner(PhoneMessages.phoneBrowserConfirm()) }
+
+    /// Whether the person at this phone is its owner, said now and for `reason` alone.
+    static func owner(_ reason: String) async -> Answer {
         let context = LAContext()
         context.touchIDAuthenticationAllowableReuseDuration = 0
         var problem: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &problem) else {
             return problem?.code == LAError.passcodeNotSet.rawValue ? .noLock : .no
         }
-        let yes = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: PhoneMessages.phoneBrowserConfirm())) == true
+        let yes = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true
         return yes ? .yes : .no
     }
 }
