@@ -27,6 +27,7 @@
   "crewmateContainerMissing": "{computer} に {runtime} がインストールされていません。このタスクのコマンドはその中で実行されます。インストールしてから、タスクをもう一度開始してください。",
   "crewmateContainerMissingHere": "このコンピューターに {runtime} がインストールされていません。このタスクのコマンドはその中で実行されます。インストールしてから、タスクをもう一度開始してください。",
   "crewmateContainerNoAntigravity": "Antigravity はコマンドをコンピューター上で直接実行しますが、このタスクのコマンドはコンテナの中で実行されます。別のモデルを選んでください。",
+  "crewmateContainerRepositories": "このタスクのコンテナ、仮想マシン、またはクラウドサンドボックスに、作業と一緒に持ち帰れない Git リポジトリまたはサブモジュールがあります: {names}。そのため、中身ごと残ります。",
   "crewmateContainerStopped": "{computer} で {runtime} が動いていません。このタスクのコマンドはその中で実行されます。起動してから、タスクをもう一度試してください。",
   "crewmateContainerStoppedHere": "このコンピューターで {runtime} が動いていません。このタスクのコマンドはその中で実行されます。起動してから、タスクをもう一度試してください。",
   "crewmateContainerUnread": "このタスクのコンテナまたは仮想マシン内の Git が {names} を読み取れないため、中身ごと残ります。",

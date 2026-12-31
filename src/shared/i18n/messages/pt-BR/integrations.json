@@ -77,6 +77,7 @@
   "integrationsCloudRemoveStuckLimit": "{provider} continua aqui: o trabalho de {tasks} está em um sandbox parado, e o limite mensal não tem espaço para iniciá-lo. Aumente o limite e remova {provider} de novo.",
   "integrationsCloudRemoveStuckNotServed": "{provider} continua aqui: o trabalho de {tasks} está em um sandbox parado, e {provider} não atende mais o projeto. Mude “Usar em” e remova {provider} de novo.",
   "integrationsCloudRemoveStuckPaused": "{provider} continua aqui: o trabalho de {tasks} está em um sandbox parado, e nenhum começa lá enquanto {provider} está em pausa. Retome {provider} e remova de novo.",
+  "integrationsCloudRemoveStuckRepositories": "{provider} continua aqui: o sandbox de {tasks} tem um repositório ou submódulo do Git que não pode voltar com o trabalho: {names}. Peça à sua tripulação para salvá-lo em outro lugar e excluí-lo do sandbox, e remova {provider} de novo.",
   "integrationsCloudRemoveUnanswered": "{provider} não respondeu, então nada foi removido. Tente de novo em instantes.",
   "integrationsCloudRemoveWords": "Primeiro, o trabalho de {tasks} volta de {provider}. Depois, o Infinitary exclui os sandboxes de lá e esquece a chave.",
   "integrationsCloudRunning": {

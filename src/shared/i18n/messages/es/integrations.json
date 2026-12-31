@@ -77,6 +77,7 @@
   "integrationsCloudRemoveStuckLimit": "{provider} se queda: el trabajo de {tasks} está en un sandbox detenido y el límite mensual no deja lugar para iniciarlo. Sube el límite y vuelve a quitar {provider}.",
   "integrationsCloudRemoveStuckNotServed": "{provider} se queda: el trabajo de {tasks} está en un sandbox detenido y {provider} ya no atiende su proyecto. Cambia «Usar en» y vuelve a quitar {provider}.",
   "integrationsCloudRemoveStuckPaused": "{provider} se queda: el trabajo de {tasks} está en un sandbox detenido y allí no empieza ninguno mientras {provider} esté en pausa. Reanuda {provider} y vuelve a quitarlo.",
+  "integrationsCloudRemoveStuckRepositories": "{provider} se queda: el sandbox de {tasks} contiene un repositorio o submódulo de Git que no puede volver con el trabajo: {names}. Pide a tu tripulación que lo guarde en otro lugar y lo elimine del sandbox, y vuelve a quitar {provider}.",
   "integrationsCloudRemoveUnanswered": "{provider} no respondió, así que no se quitó nada. Vuelve a intentarlo en un momento.",
   "integrationsCloudRemoveWords": "Primero vuelve de {provider} el trabajo de {tasks}. Después, Infinitary elimina los sandboxes de allí y olvida la clave.",
   "integrationsCloudRunning": {

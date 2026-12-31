@@ -316,11 +316,18 @@ export function cloudSandboxes(options: {
       .slice(0, 200);
   };
 
-  /** Why a task's work could not come home from there, where the person's own settings keep its machine from starting. */
-  const stuck = (one: CloudConnection, taskIds: readonly string[]): string => {
+  /** Why a task's work could not come home from there: what the person can change about it, where they can. */
+  const stuck = (one: CloudConnection, { tasks: taskIds, repositories }: TasksStay): string => {
     const provider = nameOf(one);
-    const names = taskIds.map((task) => taskOf(task)?.key ?? taskOf(task)?.title ?? task);
-    const words = { provider, tasks: formatList(names) };
+    const named = (tasks: readonly string[]) =>
+      formatList(tasks.map((task) => taskOf(task)?.key ?? taskOf(task)?.title ?? task));
+    if (repositories.size)
+      return m.integrationsCloudRemoveStuckRepositories({
+        provider,
+        tasks: named([...repositories.keys()]),
+        names: formatList([...new Set([...repositories.values()].flat())]),
+      });
+    const words = { provider, tasks: named(taskIds) };
     const running = new Set(
       spending.running(one.id).map(({ environment }) => taskOfEnvironment(environment)),
     );
@@ -350,7 +357,7 @@ export function cloudSandboxes(options: {
     } catch (error) {
       log(`${id} stays: ${String(error)}`);
       if (!one) throw error;
-      if (error instanceof TasksStay) throw new Error(stuck(one, error.tasks));
+      if (error instanceof TasksStay) throw new Error(stuck(one, error));
       throw new Error(m.integrationsCloudRemoveUnanswered({ provider: nameOf(one) }));
     } finally {
       leaving.delete(id);

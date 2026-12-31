@@ -30,7 +30,12 @@ import { cloneSettingsDir } from "../workspace/cloneSettings";
 import { git } from "../workspace/git";
 import { configureInsideCopies, forgetInside, type InsideCopy } from "../workspace/insideCopy";
 import { markCopy } from "../workspace/ownCopy";
-import { bringTaskBranch, makeTaskClone, syncTaskClone } from "../workspace/taskClone";
+import {
+  bringTaskBranch,
+  CopyHoldsRepositories,
+  makeTaskClone,
+  syncTaskClone,
+} from "../workspace/taskClone";
 import { keptRefFor } from "../workspace/workspaceRefs";
 import { WorkspaceService } from "../workspace/workspaceService";
 import { inProcess } from "./containerDriver";
@@ -370,19 +375,21 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
     },
   );
 
-  it.skipIf(process.getuid?.() === 0)(
-    "keeps an unread file past the task's close, a restart and a week, until the task is discarded",
-    async () => {
+  it.skipIf(process.getuid?.() === 0).each([
+    ["an unread file", "echo b >closed.txt; chmod 000 closed.txt", "cannot read closed.txt, so"],
+    [
+      "a repository of its own",
+      "mkdir -p tools/kit; git -C tools/kit init -q; echo plan >tools/kit/plan.md",
+      "cannot come home with the work: tools/kit.",
+    ],
+  ])(
+    "keeps %s past the task's close, a restart and a week, until the task is discarded",
+    async (_, make, named) => {
       const { repo, task, cwd } = await project();
       const here = environments();
       const { enter } = await here.open(task);
-      await run(
-        enter,
-        "git commit -q --allow-empty -m last; echo b >closed.txt; echo edit >open.txt; chmod 000 closed.txt",
-        cwd,
-      );
+      await run(enter, `git commit -q --allow-empty -m last; echo edit >open.txt; ${make}`, cwd);
       const id = idNow();
-      const named = "cannot read closed.txt, so";
       const workspace = new WorkspaceService(appPathsFor(join(root, "app")), { pool: false });
       const copy = { cwd, repoDir: repo, branch: "inf/task", taskId: TASK };
 
@@ -412,6 +419,99 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
       expect(existsSync(join(folder, "environment.json"))).toBe(false);
     },
   );
+
+  /**
+   * The ask: "a git repository of its own or a submodule's unpushed work in that copy is not deleted
+   * without a word". Each kind is a command run in a clean submodule, in an order that keeps the ones before.
+   */
+  const LOST: Record<string, string> = {
+    stash: "echo saved >units.txt; git stash -q",
+    branch: "git checkout -q -b own; git commit -q --allow-empty -m own; git checkout -q -",
+    commit: "git commit -q --allow-empty -m more",
+    edit: "echo edited >units.txt",
+    draft: "echo draft >draft.txt",
+  };
+  const NOT_LOST: Record<string, string> = {
+    "an older commit": "git checkout -q HEAD~",
+    "a pushed commit":
+      'git commit -q --allow-empty -m pushed; git push -q origin "HEAD:refs/heads/of-$(basename "$PWD" | tr " " -)"',
+    "an ignored file": "mkdir out; echo built >out/file",
+  };
+
+  it("stays for every repository and submodule whose work would go with it, names each, and for no other", async () => {
+    const { repo, task, cwd } = await project();
+    const here = environments();
+    const { enter } = await here.open(task);
+    const library = join(root, "library");
+    const outer = join(root, "outer library");
+    const make = `
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
+git init -q -b main '${library}' && cd '${library}' || exit 1
+echo out/ >.gitignore; echo kWh >units.txt; git add -A; git commit -qm units; git commit -q --allow-empty -m more
+git init -q -b main '${outer}' && cd '${outer}' || exit 1
+git submodule add -q '${library}' 'a part' && git commit -qm part || exit 1`;
+    await run("/bin/sh", make, root);
+
+    const kinds = Object.entries({ ...NOT_LOST, ...LOST });
+    /** Each folder that is a repository, what is done in it, and whether that is lost with the container. */
+    const cases: { at: string; does: string[]; lost: boolean }[] = [];
+    const sets = 2 ** Object.keys(LOST).length;
+    for (const harmless of [[], Object.values(NOT_LOST)])
+      for (let set = 0; set < sets; set++) {
+        const chosen = Object.values(LOST).filter((_, one) => set & (1 << one));
+        const at = `vendor/${harmless.length ? "with" : "without"} ${set}`;
+        cases.push({ at, does: [...harmless, ...chosen], lost: chosen.length > 0 });
+      }
+    const adds = cases.map(({ at }) => `git submodule add -q '${library}' '${at}' || exit 1`);
+    for (const [kind, does] of kinds) {
+      const at = `vendor/of ${kind}`;
+      adds.push(`git submodule add -q '${outer}' '${at}' || exit 1`);
+      cases.push({ at: `${at}/a part`, does: [does], lost: kind in LOST });
+    }
+    const added = `
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
+${adds.join("\n")}
+git submodule update -q --init --recursive && git commit -qm library || exit 1`;
+    await run(enter, added, cwd);
+
+    const file = "echo plan >plan.md";
+    const commit = "git commit -q --allow-empty -m kit";
+    const own = [[], [file], [commit], [file, commit], [file, "git add plan.md; rm plan.md"]];
+    for (const [place, ignored] of [
+      ["kits", false],
+      ["build", true],
+      ["vendor/without 0/kits", false],
+      ["vendor/without 0/out", true],
+    ] as const)
+      own.forEach((does, one) => {
+        const lost = !ignored && does.length > 0;
+        cases.push({ at: `${place}/a kit ${one}`, does: ["git init -q", ...does], lost });
+      });
+    const does = cases.map(
+      ({ at, does }) =>
+        `(mkdir -p '${at}' && cd '${at}' && { ${[...does, ":"].join("\n")}\n}) || exit 1`,
+    );
+    await run(enter, does.join("\n"), cwd);
+
+    const refused = await here.close(TASK).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(refused).toBeInstanceOf(CopyHoldsRepositories);
+    const { repositories } = refused as CopyHoldsRepositories;
+    expect(computer.containers.size).toBe(1);
+    // This one holds the repositories made in it.
+    for (const { at, does, lost } of cases)
+      if (at !== "vendor/without 0")
+        expect(repositories.includes(at), `${at}: ${does.join("; ")}`).toBe(lost);
+    expect(cases).toHaveLength(92);
+
+    const gone = repositories.map((at) => `rm -rf '${at}'`);
+    await run(enter, `${gone.join("\n")}\ngit commit -qam 'without them'`, cwd);
+    await here.close(TASK);
+    expect(computer.containers.size).toBe(0);
+    expect(await git(repo, ["log", "-1", "--format=%s", "inf/task"])).toBe("without them");
+  }, 240_000);
 
   it("brings the work and the evidence home before its container goes", async () => {
     const { repo, task, cwd, evidence } = await project();

@@ -79,6 +79,7 @@
   "integrationsCloudRemoveStuckLimit": "{provider} zůstává: práce úkolů {tasks} je v zastaveném sandboxu a měsíční limit nemá místo na jeho spuštění. Zvyšte limit a pak {provider} odeberte znovu.",
   "integrationsCloudRemoveStuckNotServed": "{provider} zůstává: práce úkolů {tasks} je v zastaveném sandboxu a {provider} už jejich projektu neslouží. Změňte „Použít pro“ a pak {provider} odeberte znovu.",
   "integrationsCloudRemoveStuckPaused": "{provider} zůstává: práce úkolů {tasks} je v zastaveném sandboxu a žádný tam nezačne, dokud má {provider} pauzu. Obnovte {provider} a pak ho odeberte znovu.",
+  "integrationsCloudRemoveStuckRepositories": "{provider} zůstává: v sandboxu úkolů {tasks} je repozitář nebo submodul Gitu, který se nemůže vrátit s prací: {names}. Ať ho posádka uloží jinam a ze sandboxu ho smaže, a pak {provider} odeberte znovu.",
   "integrationsCloudRemoveUnanswered": "{provider} neodpovídá, takže se nic neodebralo. Zkuste to za chvíli znovu.",
   "integrationsCloudRemoveWords": "Nejdřív se z {provider} vrátí práce úkolů {tasks}. Pak tam Infinitary sandboxy smaže a klíč zapomene.",
   "integrationsCloudRunning": {

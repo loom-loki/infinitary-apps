@@ -83,6 +83,7 @@
   "integrationsCloudRemoveStuckLimit": "يبقى {provider}: عمل {tasks} في بيئة معزولة متوقفة، ولا متسع في الحد الشهري لتشغيلها. ارفع الحد، ثم أزِل {provider} من جديد.",
   "integrationsCloudRemoveStuckNotServed": "يبقى {provider}: عمل {tasks} في بيئة معزولة متوقفة، ولم يعد {provider} يخدم مشروعه. غيّر «الاستخدام في»، ثم أزِل {provider} من جديد.",
   "integrationsCloudRemoveStuckPaused": "يبقى {provider}: عمل {tasks} في بيئة معزولة متوقفة، ولا تبدأ أي بيئة هناك ما دام {provider} متوقفًا مؤقتًا. استأنف {provider}، ثم أزِله من جديد.",
+  "integrationsCloudRemoveStuckRepositories": "يبقى {provider}: في البيئة المعزولة الخاصة بـ {tasks} مستودع Git أو وحدة فرعية لا يمكن أن تعود مع العمل: {names}. اطلب من طاقمك حفظها في مكان آخر وحذفها من البيئة المعزولة، ثم أزِل {provider} من جديد.",
   "integrationsCloudRemoveUnanswered": "لم يُجب {provider}، فلم يُزَل شيء. حاول مرة أخرى بعد قليل.",
   "integrationsCloudRemoveWords": "يعود عمل {tasks} من {provider} أولًا. ثم يحذف Infinitary البيئات المعزولة هناك وينسى المفتاح.",
   "integrationsCloudRunning": {

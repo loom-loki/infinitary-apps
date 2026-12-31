@@ -1143,8 +1143,9 @@ export class WorkspaceService {
    * ref, `trackedIntegrationRefs`) nor are in `kept`. Without `strict`, a
    * missing worktree or branch counts as nothing to lose, so a discard can
    * still clean up the bookkeeping. Naming `kept`, null included, is a
-   * removal's last reading, so it also refuses, with `CopyHoldsUnreadFiles`,
-   * a container's copy with files that can be neither read nor kept.
+   * removal's last reading, so it also refuses, with `CopyHoldsUnreadFiles`
+   * or `CopyHoldsRepositories`, a container's copy with work that can be
+   * neither read nor kept.
    */
   async taskWorkStatus(
     workspace: TaskWorkspace,

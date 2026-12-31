@@ -73,6 +73,7 @@
   "integrationsCloudRemoveStuckLimit": "{provider} は残ります。{tasks} の作業は停止したサンドボックスにあり、月間上限にはそれを始める余裕がありません。上限を上げてから、{provider} をもう一度削除してください。",
   "integrationsCloudRemoveStuckNotServed": "{provider} は残ります。{tasks} の作業は停止したサンドボックスにあり、{provider} はそのプロジェクトでは使われなくなりました。「使用先」を変えてから、{provider} をもう一度削除してください。",
   "integrationsCloudRemoveStuckPaused": "{provider} は残ります。{tasks} の作業は停止したサンドボックスにあり、{provider} が一時停止中はそこで何も始まりません。{provider} を再開してから、もう一度削除してください。",
+  "integrationsCloudRemoveStuckRepositories": "{provider} は残ります。{tasks} のサンドボックスに、作業と一緒に持ち帰れない Git リポジトリまたはサブモジュールがあります: {names}。乗組員に別の場所へ保存してからサンドボックスから削除するよう頼み、{provider} をもう一度削除してください。",
   "integrationsCloudRemoveUnanswered": "{provider} から応答がなかったため、何も削除していません。少し待ってからもう一度お試しください。",
   "integrationsCloudRemoveWords": "まず {tasks} の作業を {provider} から持ち帰ります。その後、Infinitary がそこのサンドボックスを削除し、キーを破棄します。",
   "integrationsCloudRunning": {

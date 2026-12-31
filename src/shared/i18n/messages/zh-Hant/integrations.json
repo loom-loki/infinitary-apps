@@ -73,6 +73,7 @@
   "integrationsCloudRemoveStuckLimit": "{provider} 仍然保留：{tasks} 的工作在一個已停止的沙盒裡，而每月上限的剩餘額度不夠啟動它。請先提高上限，再重新移除 {provider}。",
   "integrationsCloudRemoveStuckNotServed": "{provider} 仍然保留：{tasks} 的工作在一個已停止的沙盒裡，而 {provider} 不再用於它的專案。請先變更「用於」，再重新移除 {provider}。",
   "integrationsCloudRemoveStuckPaused": "{provider} 仍然保留：{tasks} 的工作在一個已停止的沙盒裡，而 {provider} 暫停期間不會在那裡啟動沙盒。請先恢復 {provider}，再重新移除。",
+  "integrationsCloudRemoveStuckRepositories": "{provider} 仍然保留：{tasks} 的沙盒中有無法隨工作一起取回的 Git 存放庫或子模組：{names}。請讓船員把它儲存到別處並從沙盒中刪除，再重新移除 {provider}。",
   "integrationsCloudRemoveUnanswered": "{provider} 沒有回應，所以沒有移除任何內容。請稍後再試。",
   "integrationsCloudRemoveWords": "先從 {provider} 取回 {tasks} 的工作。然後 Infinitary 會刪除那裡的沙盒並忘記金鑰。",
   "integrationsCloudRunning": {

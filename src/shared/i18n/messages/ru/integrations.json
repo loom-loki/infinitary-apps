@@ -79,6 +79,7 @@
   "integrationsCloudRemoveStuckLimit": "{provider} остаётся: работа задач {tasks} находится в остановленной песочнице, а в месячном лимите нет места для её запуска. Увеличьте лимит и удалите {provider} снова.",
   "integrationsCloudRemoveStuckNotServed": "{provider} остаётся: работа задач {tasks} находится в остановленной песочнице, а {provider} больше не используется в этом проекте. Измените «Использовать в» и удалите {provider} снова.",
   "integrationsCloudRemoveStuckPaused": "{provider} остаётся: работа задач {tasks} находится в остановленной песочнице, а пока {provider} на паузе, песочницы там не запускаются. Возобновите работу {provider} и удалите его снова.",
+  "integrationsCloudRemoveStuckRepositories": "{provider} остаётся: в песочнице задач {tasks} есть репозиторий или подмодуль Git, который нельзя вернуть вместе с работой: {names}. Попросите экипаж сохранить его в другом месте и удалить из песочницы, затем удалите {provider} снова.",
   "integrationsCloudRemoveUnanswered": "{provider} не отвечает, поэтому ничего не удалено. Попробуйте ещё раз чуть позже.",
   "integrationsCloudRemoveWords": "Сначала из {provider} вернётся работа задач {tasks}. Затем Infinitary удалит там песочницы и забудет ключ.",
   "integrationsCloudRunning": {

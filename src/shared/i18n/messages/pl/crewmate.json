@@ -27,6 +27,7 @@
   "crewmateContainerMissing": "Na komputerze {computer} nie ma programu {runtime}, w którym działają polecenia tego zadania. Zainstaluj go tam, a potem uruchom zadanie ponownie.",
   "crewmateContainerMissingHere": "Na tym komputerze nie ma programu {runtime}, w którym działają polecenia tego zadania. Zainstaluj go, a potem uruchom zadanie ponownie.",
   "crewmateContainerNoAntigravity": "Antigravity wykonuje swoje polecenia na samym komputerze, a polecenia tego zadania działają w kontenerze. Wybierz dla niego inny model.",
+  "crewmateContainerRepositories": "W kontenerze, maszynie wirtualnej lub piaskownicy w chmurze tego zadania jest repozytorium lub podmoduł Git, którego nie da się przenieść z powrotem razem z pracą: {names}. Dlatego całość pozostaje wraz z zawartością.",
   "crewmateContainerStopped": "Na komputerze {computer} nie działa {runtime}, w którym działają polecenia tego zadania. Uruchom go tam, a potem spróbuj ponownie z tym zadaniem.",
   "crewmateContainerStoppedHere": "Na tym komputerze nie działa {runtime}, w którym działają polecenia tego zadania. Uruchom go, a potem spróbuj ponownie z tym zadaniem.",
   "crewmateContainerUnread": "Git w kontenerze lub maszynie wirtualnej tego zadania nie może odczytać {names}, dlatego całość pozostaje wraz z zawartością.",

@@ -75,6 +75,7 @@
   "integrationsCloudRemoveStuckLimit": "{provider} stays: the work of {tasks} is in a stopped sandbox, and the monthly limit has no room to start it. Raise the limit, then remove {provider} again.",
   "integrationsCloudRemoveStuckNotServed": "{provider} stays: the work of {tasks} is in a stopped sandbox, and {provider} no longer serves its project. Change Use on, then remove {provider} again.",
   "integrationsCloudRemoveStuckPaused": "{provider} stays: the work of {tasks} is in a stopped sandbox, and none starts there while {provider} is paused. Resume {provider}, then remove it again.",
+  "integrationsCloudRemoveStuckRepositories": "{provider} stays: the sandbox of {tasks} holds a Git repository or submodule that cannot come home with the work: {names}. Have your crew save it elsewhere and delete it from the sandbox, then remove {provider} again.",
   "integrationsCloudRemoveUnanswered": "{provider} did not answer, so nothing was removed. Try again in a moment.",
   "integrationsCloudRemoveWords": "The work of {tasks} comes home from {provider} first. Then Infinitary deletes the sandboxes there and forgets the key.",
   "integrationsCloudRunning": {

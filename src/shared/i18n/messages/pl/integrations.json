@@ -79,6 +79,7 @@
   "integrationsCloudRemoveStuckLimit": "{provider} zostaje: praca zadań {tasks} jest w zatrzymanej piaskownicy, a w limicie miesięcznym nie ma miejsca na jej uruchomienie. Zwiększ limit, a potem usuń {provider} ponownie.",
   "integrationsCloudRemoveStuckNotServed": "{provider} zostaje: praca zadań {tasks} jest w zatrzymanej piaskownicy, a {provider} nie obsługuje już ich projektu. Zmień „Używaj w”, a potem usuń {provider} ponownie.",
   "integrationsCloudRemoveStuckPaused": "{provider} zostaje: praca zadań {tasks} jest w zatrzymanej piaskownicy, a żadna tam nie ruszy, dopóki {provider} ma pauzę. Wznów {provider}, a potem usuń go ponownie.",
+  "integrationsCloudRemoveStuckRepositories": "{provider} zostaje: w piaskownicy zadań {tasks} jest repozytorium lub podmoduł Git, którego nie da się przenieść z powrotem razem z pracą: {names}. Poproś załogę, by zapisała je gdzie indziej i usunęła z piaskownicy, a potem usuń {provider} ponownie.",
   "integrationsCloudRemoveUnanswered": "{provider} nie odpowiada, więc niczego nie usunięto. Spróbuj ponownie za chwilę.",
   "integrationsCloudRemoveWords": "Najpierw praca zadań {tasks} wraca z {provider}. Potem Infinitary usuwa tam piaskownice i zapomina klucz.",
   "integrationsCloudRunning": {

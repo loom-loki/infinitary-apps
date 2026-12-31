@@ -250,3 +250,14 @@ it("refuses Remove by the task's key and forgets nothing when its work could not
   );
   expect(binding.connections()).toHaveLength(1);
 });
+
+// The ask: "the container or sandbox stays and the reason names the path".
+it("names the repositories a sandbox stays for, and the tasks they are in", async () => {
+  leave = async () => {
+    throw new TasksStay(["cart", "help"], new Map([["help", ["tools/kit", "vendor/units"]]]));
+  };
+  expect(await removed()).toBe(
+    "E2B stays: the sandbox of SHOP-2 holds a Git repository or submodule that cannot come home with the work: tools/kit and vendor/units. Have your crew save it elsewhere and delete it from the sandbox, then remove E2B again.",
+  );
+  expect(binding.connections()).toHaveLength(1);
+});

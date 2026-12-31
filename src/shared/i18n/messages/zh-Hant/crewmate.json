@@ -27,6 +27,7 @@
   "crewmateContainerMissing": "{computer} 上沒有安裝 {runtime}，而這個任務的指令要在其中執行。請在那台電腦上安裝，然後重新開始任務。",
   "crewmateContainerMissingHere": "這台電腦上沒有安裝 {runtime}，而這個任務的指令要在其中執行。請安裝，然後重新開始任務。",
   "crewmateContainerNoAntigravity": "Antigravity 直接在電腦上執行指令，而這個任務的指令要在容器中執行。請為它選擇其他模型。",
+  "crewmateContainerRepositories": "此任務的容器、虛擬機器或雲端沙盒中有無法隨工作一起取回的 Git 存放庫或子模組：{names}。因此它會連同其中的內容一起保留。",
   "crewmateContainerStopped": "{computer} 上的 {runtime} 沒有執行，而這個任務的指令要在其中執行。請在那台電腦上啟動它，然後重試任務。",
   "crewmateContainerStoppedHere": "這台電腦上的 {runtime} 沒有執行，而這個任務的指令要在其中執行。請啟動它，然後重試任務。",
   "crewmateContainerUnread": "此任務的容器或虛擬機器中的 Git 無法讀取 {names}，因此它會連同其中的內容一起保留。",

@@ -33,6 +33,18 @@ export type InsideCopy = {
   address: (options?: readonly string[]) => string;
   /** The clone here already holds all it does, and it has stopped: reading it would start it for nothing. */
   home?: boolean;
+  /** What it said of `Uncarried.repositories` before it stopped, so that it need not start to say it again. */
+  repositories?: readonly string[];
+};
+
+/** What no reading of a copy inside carries. */
+export type Uncarried = {
+  /** The submodules checked out in it, which `takeOverInside` checks out again. */
+  submodules: string[];
+  /** The repositories in it, a submodule's among them, whose work goes with it, by their folder. */
+  repositories: string[];
+  /** Why a move must leave the work inside, naming the path: the first of these, or what is in the task's folders. */
+  stays?: string;
 };
 
 type Find = (taskId: string) => Promise<InsideCopy | undefined>;
@@ -155,25 +167,32 @@ echo "tree $tree"
 git for-each-ref '--format=%(objectname) %(refname)' refs/heads refs/tags refs/remotes refs/infinitary
 `;
 
-/** Before a line that says why the work cannot come, and before one that names a submodule checked out inside. */
+/** What each line of `INNER` begins with: why a move cannot carry the work, or a folder of `Uncarried`. */
 const STAYS = "stays ";
+const REPOSITORY = "repository ";
 const SUBMODULE = "submodule ";
 
 /**
  * <path> <the task's folders that come whole>...: what no reading carries, one
  * line each. A repository inside the copy comes as its commit alone, so only a
  * submodule whose every commit is where it lives can be made again; any other
- * stays, unless git ignores it as it does build output. Of the folders, only
- * plain files with a name on one line come, and none in a git folder.
+ * stays, unless git ignores it as it does build output. One with no commit and
+ * no file stops a move alone, since nothing is lost with it. Of the folders,
+ * only plain files with a name on one line come, and none in a git folder.
  */
 // i18n-exempt: a shell script run inside
 const INNER = `${GIT}
 shift
 quiet() { git -c safe.directory='*' -c core.quotepath=off "$@" 2>/dev/null; }
+holds() { echo "${REPOSITORY}$1"; echo "${STAYS}$2"; }
+empty() {
+  [ -d "$1/.git" ] && [ -z "$(find "$1/.git/objects" ! -type d 2>&1 | head -n 1)" ] &&
+    [ -z "$(find "$1" -path "$1/.git" -prune -o ! -type d -print 2>&1 | head -n 1)" ]
+}
 find . -name .git -prune -print | while IFS= read -r at; do
   dir=\${at%/.git}
   [ "$dir" != . ] || continue
-  if [ "$dir" = "$at" ] || [ ! -e "$at" ]; then echo "${STAYS}its working copy holds a repository at $at, whose name spans lines"; continue; fi
+  if [ "$dir" = "$at" ] || [ ! -e "$at" ]; then holds "$at" "its working copy holds a repository at $at, whose name spans lines"; continue; fi
   [ -f "$at" ] || [ -e "$at/HEAD" ] || continue
   name=\${dir##*/}
   over=\${dir%/*}
@@ -182,18 +201,21 @@ find . -name .git -prune -print | while IFS= read -r at; do
   ! quiet -C "$over" check-ignore -q -- "./$name" || continue
   case $(quiet -C "$over" --literal-pathspecs ls-files --stage -- "./$name") in
     "160000 "*) ;;
-    *) echo "${STAYS}its working copy holds $dir, a repository of its own, which a move cannot carry"; continue ;;
+    *)
+      own="its working copy holds $dir, a repository of its own, which a move cannot carry"
+      if empty "./$dir"; then echo "${STAYS}$own"; else holds "$dir" "$own"; fi
+      continue ;;
   esac
-  if ! outer=$(quiet -C "$over" --literal-pathspecs status --porcelain --ignore-submodules=none -- "./$name") ||
-    ! inner=$(quiet -C "$dir" status --porcelain --untracked-files=normal --ignore-submodules=none) ||
-    [ -n "$outer$inner" ]; then
-    echo "${STAYS}its working copy has changes inside its submodule $dir, which a move cannot carry"; continue
-  fi
+  outer=$(quiet -C "$over" --literal-pathspecs status --porcelain --ignore-submodules=none -- "./$name") || outer=unread
+  inner=$(quiet -C "$dir" status --porcelain --untracked-files=normal --ignore-submodules=none) || inner=unread
   saved=$(quiet -C "$dir" rev-parse --verify --quiet refs/stash)
-  if ! own=$(quiet -C "$dir" rev-list --max-count=1 HEAD --branches $saved --not --remotes) || [ -n "$own" ]; then
-    echo "${STAYS}its submodule $dir holds commits only the sandbox has, which a move cannot carry"; continue
+  own=$(quiet -C "$dir" rev-list --max-count=1 HEAD --branches $saved --not --remotes) || own=unread
+  if [ -n "$outer$inner" ]; then why="its working copy has changes inside its submodule $dir, which a move cannot carry"
+  elif [ -n "$own" ]; then why="its submodule $dir holds commits only the sandbox has, which a move cannot carry"
+  else echo "${SUBMODULE}$dir"; continue
   fi
-  echo "${SUBMODULE}$dir"
+  # A reading carries which commit it is at, so one that only moved on loses nothing.
+  if [ -n "$inner$own" ]; then holds "$dir" "$why"; else echo "${STAYS}$why"; fi
 done
 for folder do
   [ ! -d "$folder" ] || find "$folder" \\( -iname .git -prune -o ! -type f ! -type d -o -name '*
@@ -336,21 +358,20 @@ export async function takeOverInside(cwd: string, submodules: string[]): Promise
   });
 }
 
-/**
- * The submodules checked out in the copy inside, which `takeOverInside` checks
- * out again. It throws, naming the path, for what a reading would leave there
- * without a word (`INNER`), in the copy or in the task's own `folders`.
- */
-export async function submodulesInside(
+/** Asks the copy inside, and the task's own `folders` there, what a reading would leave without a word (`INNER`). */
+export async function uncarriedInside(
   copy: InsideCopy,
-  folders: readonly string[],
-): Promise<string[]> {
+  folders: readonly string[] = [],
+): Promise<Uncarried> {
   const said = (await scriptInside(copy.start, INNER, [copy.path, ...folders])).split("\n");
-  const why = said.find((line) => line.startsWith(STAYS));
-  if (why) throw new UnsupportedWork(why.slice(STAYS.length));
-  return said
-    .filter((line) => line.startsWith(SUBMODULE))
-    .map((line) => line.slice(SUBMODULE.length));
+  const after = (word: string) =>
+    said.filter((line) => line.startsWith(word)).map((line) => line.slice(word.length));
+  const [stays] = after(STAYS);
+  return {
+    submodules: after(SUBMODULE),
+    repositories: after(REPOSITORY),
+    ...(stays === undefined ? {} : { stays }),
+  };
 }
 
 /** The copy's environment is gone, and what it last said with it. */
