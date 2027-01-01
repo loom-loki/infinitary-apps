@@ -1,6 +1,7 @@
 package com.getinfinitary.app.journeys
 
 import android.graphics.Rect
+import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
@@ -294,9 +295,22 @@ abstract class SecretsJourney : Journey() {
     protected fun type(card: String, tag: String, words: String, enter: Boolean = true) {
         onCard(card, tag, "the masked field $tag").tapWhenStill()
         eventually("The masked field never took the caret") { device.findObject(By.res(tag))?.isFocused == true }
-        device.findObject(By.res(tag)).text = words
+        put(tag, words)
         eventually("The masked field never held the typed words") { device.findObject(By.res(tag))?.text?.length == words.length }
         if (enter) device.pressEnter()
+    }
+
+    /**
+     * Gives a field its words whole. Android can refuse the action while the app draws the field again, and UiAutomator's
+     * own `text` only logs that, so a refused one is sent again; one the field took never is.
+     */
+    protected fun put(tag: String, words: String) {
+        val given = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, words) }
+        eventually("The field $tag refused its words") {
+            val automation = instrumentation.getUiAutomation(Configurator.getInstance().uiAutomationFlags)
+            automation.windows.firstNotNullOfOrNull { window -> window.root?.let { root -> first(root) { it.viewIdResourceName == tag } } }
+                ?.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, given) == true
+        }
     }
 
     protected fun waitUntilEnabled(selector: BySelector, why: String, timeout: Long = 20_000) {

@@ -133,6 +133,8 @@ export class SecretAsks {
     const waiting = this.asks.get(key);
     if (waiting) {
       await this.raiseAsItStands(waiting);
+      // A phone draws the keyring's password field from its own reading, so it reads again with the card.
+      this.host.options.changed();
       return { ask: copied.id, state: "waiting" };
     }
     // Nothing new a crewmate could use is asked for where no use can be

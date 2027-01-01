@@ -205,6 +205,23 @@ describe("the keyring password from a phone", () => {
   });
 
   // This and the next one once read as a keyring not answering.
+  it("tells the phone to read again when a waiting ask is asked again after the keyring locked", async () => {
+    const f = fixture();
+    await f.keepOne();
+    const ask = {
+      id: "deploy",
+      reason: "Deploy the site",
+      secrets: [{ name: "Deploy key", place: "Live" }],
+    };
+    await f.settings.askToKeep(null, ask);
+    f.custody.state = "locked";
+    f.changed.mockClear();
+
+    await f.settings.askToKeep(null, ask);
+    expect(f.changed).toHaveBeenCalledOnce();
+    expect((await f.read()).store).toMatchObject({ state: "locked", takesPassword: true });
+  });
+
   it("asks the phone nothing while Secrets is started over", async () => {
     const f = fixture();
     await f.keepOne();

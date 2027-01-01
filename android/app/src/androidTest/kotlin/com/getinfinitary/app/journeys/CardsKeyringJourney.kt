@@ -91,7 +91,8 @@ class CardsKeyringJourney : SecretsJourney() {
             requireVisible(By.res("keyring-notice"), "the keyring's notice", 60_000).text)
         picture("5-keyring-notice")
         tap(By.res("keyring-notice-unlock"))
-        requireVisible(By.res("keyring-password"), "Keyring password", 20_000).text = made
+        requireVisible(By.res("keyring-password"), "Keyring password", 20_000)
+        put("keyring-password", made)
         picture("6-keyring-notice-sheet")
         sendTakesAPress("Unlock")
         tap(By.res("keyring-send"))
@@ -105,8 +106,10 @@ class CardsKeyringJourney : SecretsJourney() {
 
     /** Types a new keyring's password twice and presses Set up keyring. */
     private fun fill(password: String, again: String) {
-        requireVisible(By.res("keyring-password"), "Keyring password", 20_000).text = password
-        requireVisible(By.res("keyring-again"), "Keyring password again").text = again
+        requireVisible(By.res("keyring-password"), "Keyring password", 20_000)
+        put("keyring-password", password)
+        requireVisible(By.res("keyring-again"), "Keyring password again")
+        put("keyring-again", again)
         sendTakesAPress("Set up keyring")
         settingsReveal(By.res("keyring-send"), "Set up keyring").tapWhenStill()
     }
