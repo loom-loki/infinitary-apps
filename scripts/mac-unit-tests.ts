@@ -125,6 +125,7 @@ export const MAC_UNIT_FILES = [
   // Mac's Chrome reads as maximized.
   "src/main/host/chrome/chromeEngine.integration.test.ts",
   "src/main/host/chrome/chromeEngine.ownBrowser.integration.test.ts",
+  "src/main/host/chrome/chromeEngine.pageMoves.integration.test.ts",
   "src/main/host/chrome/chromeEngine.profiles.integration.test.ts",
   // The same Chrome; the file skips where it is not installed.
   "src/main/host/chrome/chromeReach.integration.test.ts",

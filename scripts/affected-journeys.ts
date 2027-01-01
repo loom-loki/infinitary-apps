@@ -273,6 +273,7 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
       "card-presses.spec.ts",
       "check-list-card.spec.ts",
       "task-browser-opened-window.spec.ts",
+      "task-browser-page-moves.spec.ts",
     ],
     request: true,
   },
