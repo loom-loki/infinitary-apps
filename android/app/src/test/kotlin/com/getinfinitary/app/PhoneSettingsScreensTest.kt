@@ -444,7 +444,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         val page = PhoneJson.format.decodeFromString(PhoneIntelligencePage.serializer(), TWO_COMPUTERS)
         compose.setContent {
             PhoneLook(dark = dark) {
-                Column(Modifier.fillMaxSize().background(LocalPalette.current.panel).padding(PhoneTheme.space4)) { IntelligencePage(page) }
+                Column(Modifier.fillMaxSize().background(LocalPalette.current.panel).padding(PhoneTheme.space4)) { IntelligencePage(page, subscriptions = null) }
             }
         }
         picture("settings-intelligence-computers-home-$look")
