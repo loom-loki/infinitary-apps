@@ -215,7 +215,7 @@ extension PhoneJourney {
         kept = try await account("openrouter")
         XCTAssertEqual(kept?["label"] as? String, "Side projects")
         XCTAssertEqual(kept?["enabled"] as? Bool, true)
-        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        try await pressKeyThroughHome("escape")
         XCTAssertTrue(app.buttons["sign-in-close"].waitForAbsence(timeout: 10), app.debugDescription)
     }
 
