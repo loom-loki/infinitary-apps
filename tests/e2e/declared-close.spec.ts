@@ -338,6 +338,9 @@ test("a finishing card shown for one pull request merges that one once another i
     await expectNoCard(page, FINISH_CARD_TITLE);
     expect((await detail(page, taskId))?.closedReason ?? null).toBeNull();
 
+    // The release's own merge ends first: one still going refuses this one in place.
+    await expect.poll(() => continuedWakes(bodies()), { timeout: 30_000 }).toBeGreaterThan(0);
+
     // An unreadable remaining pull request (R8): the own pull request merged
     // on GitHub's page but cannot be read, so the first mate's merge closes
     // nothing.
