@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -274,6 +275,12 @@ describe.skipIf(process.platform === "win32")("a task's container", () => {
     const record = join(root, "state", "limactl", "workenv-one");
     mkdirSync(record, { recursive: true });
     writeFileSync(join(record, "machine"), "workenv-owner-one");
+    // Marked before its delete, which can have failed.
+    writeFileSync(join(record, "destroyed"), "");
+    const machine = join(root, "lima", "workenv-owner-one");
+    mkdirSync(machine, { recursive: true });
+    mkdirSync(join(root, "lima", "a-persons-own"));
+    vi.stubEnv("LIMA_HOME", join(root, "lima"));
     const gone = environments({
       hostOf: () => {
         throw new Error("limactl is not installed");
@@ -283,7 +290,7 @@ describe.skipIf(process.platform === "win32")("a task's container", () => {
     expect(computer.containers.size).toBe(1);
     expect(await environments().sweep(() => false)).toEqual([]);
     expect(computer.containers.size).toBe(0);
-    writeFileSync(join(record, "destroyed"), "");
+    rmSync(machine, { recursive: true });
     expect(await gone.sweep(() => false)).toEqual([]);
   });
 

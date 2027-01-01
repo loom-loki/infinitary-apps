@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContainerDriver, OWNER } from "../../worker-environments/drivers/container/driver.ts";
 import { FileLedger } from "../../worker-environments/drivers/container/ledger.ts";
 import { Questions } from "../../worker-environments/drivers/container/runtimes.ts";
-import { Lima } from "../../worker-environments/drivers/lima/lima.ts";
+import { holdsMachines, Lima } from "../../worker-environments/drivers/lima/lima.ts";
 import { EnvironmentError, type EnvironmentSpec } from "../../worker-environments/lib/protocol.ts";
 import { scratchDir } from "../helpers/scratchDirs";
 
@@ -64,7 +64,10 @@ case $verb in
     ;;
   start) echo Running >"$machines/$1/state" ;;
   stop) echo Stopped >"$machines/$2/state" ;;
-  delete) rm -rf "$machines/$2" ;;
+  delete)
+    [ ! -e "$FAKE_LIMA/deletes-nothing" ] || exit 1
+    rm -rf "$machines/$2"
+    ;;
   shell)
     while :; do case $1 in --*) shift ;; *) break ;; esac; done
     [ "$(cat "$machines/$1/state" 2>/dev/null)" = Running ] || exit 255
@@ -262,6 +265,18 @@ describe.skipIf(process.platform === "win32")("the Lima driver", () => {
     await again.destroy("one", "mine");
     expect(machines()).toEqual([]);
   });
+
+  it("counts a machine as there until its delete went through, though it is marked before", async () => {
+    await driver.create("one", spec("mine"));
+    const held = () => holdsMachines(join(root, "records"), { LIMA_HOME: join(root, "machines") });
+    set("deletes-nothing");
+    expect(await refusal(driver.destroy("one", "mine"))).toMatchObject({ retry: true });
+    expect(await refusal(driver.list("mine"))).toMatchObject({ retry: true });
+    expect(await held()).toBe(true);
+    set("deletes-nothing", false);
+    expect(await driver.list("mine")).toEqual([]);
+    expect(await held()).toBe(false);
+  }, 60_000);
 
   // A hosted Linux runner's real guest, cut off right after its first boot, had empty SSH keys.
   it("says a machine is ready only once what its first boot wrote is on its disk", async () => {

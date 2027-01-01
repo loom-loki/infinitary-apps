@@ -115,7 +115,7 @@ One caller at a time makes or starts a machine, under a lock that ends with the 
 - **KVM.**
   Lima would start a machine without it too, many times slower, so the driver refuses first.
   Listing and deleting need neither KVM nor QEMU, so clean-up asks for neither.
-  Once Lima itself is gone, its machines count as left behind only while a record is of one nobody destroyed (`holdsMachines`).
+  Once Lima itself is gone, its machines count as left behind only while one is still in Lima's own folder (`holdsMachines`).
 - **Lima 2.1 or newer.**
   Lima 2.0 answers a command sent to a stopped machine with success and runs nothing.
 - **Never `network: none`, pause or a lease**, which the driver does not claim.

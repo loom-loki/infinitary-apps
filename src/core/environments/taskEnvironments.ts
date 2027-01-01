@@ -24,7 +24,7 @@ import {
 } from "../../../worker-environments/lib/protocol.ts";
 import type { SaidPart } from "../../shared/i18n/said";
 import type { AnswerReading, InsideLoopback } from "../browser/pageAnswers";
-import { environmentGitRoute } from "../hostEnv";
+import { environmentGitRoute, hostEnv } from "../hostEnv";
 import { KeyedTurns } from "../keyedTurns";
 import type { TaskLoad } from "../placed/loadLine";
 import { hostPlatform } from "../platform";
@@ -943,8 +943,8 @@ export class TaskEnvironments {
    * before, so a task that opens meanwhile keeps its own. A runtime no task
    * here has used is not asked: Podman's first answer makes a store of its own
    * in the person's home folder. Answers with the runtimes that may still hold
-   * some: one that did not say, and Lima once it is not there to ask while a
-   * record of its machines remains. Another that is not installed holds nothing.
+   * some: one that did not say, and Lima only while one of its machines here is
+   * still on the disk. Another that is not installed holds nothing.
    */
   async sweep(isOpen: (taskId: string) => boolean): Promise<EnvironmentKind[]> {
     const unanswered: EnvironmentKind[] = [];
@@ -985,7 +985,7 @@ export class TaskEnvironments {
           ? await answered(lists, () => "stopped")
           : (await this.fact(runtime)).state;
       // Lima's machines stay on the disk, and can run on, when it is no longer there to ask.
-      if (state === "stopped" && (runtime !== "lima" || (await holdsMachines(records))))
+      if (state === "stopped" && (runtime !== "lima" || (await holdsMachines(records, hostEnv()))))
         unanswered.push(runtime);
       if (state === "ready") await clean({ runtime });
     }

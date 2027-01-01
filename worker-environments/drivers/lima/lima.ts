@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { access, mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { arch, availableParallelism, totalmem } from "node:os";
+import { arch, availableParallelism, homedir, totalmem } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { providerFailed, refused } from "../../lib/protocol.ts";
@@ -420,11 +420,20 @@ export function takesVersion(said: string): boolean {
   return major === LIMA_FROM[0] ? minor >= LIMA_FROM[1] : major > LIMA_FROM[0];
 }
 
-/** Whether a record in the ledger's folder is of a machine nobody has destroyed, read without Lima. */
-export async function holdsMachines(folder: string): Promise<boolean> {
+/**
+ * Whether a machine of the ledger's folder is still in Lima's own, read without
+ * Lima. The record cannot say: it is marked destroyed before the delete, which can fail.
+ */
+export async function holdsMachines(folder: string, env: NodeJS.ProcessEnv): Promise<boolean> {
+  const left = await readdirOrNone(env.LIMA_HOME || join(env.HOME || homedir(), ".lima"));
   for (const name of await readdirOrNone(folder)) {
-    const files = await readdirOrNone(join(folder, name));
-    if (files.includes("machine") && !files.includes("destroyed")) return true;
+    const machine = await readFile(join(folder, name, "machine"), "utf8").catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT" || error.code === "ENOTDIR") return undefined;
+        throw error;
+      },
+    );
+    if (machine && left.includes(machine)) return true;
   }
   return false;
 }
@@ -444,7 +453,7 @@ function machinesIn(text: string): Machine[] {
 
 function readdirOrNone(folder: string): Promise<string[]> {
   return readdir(folder).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT" || error.code === "ENOTDIR") return [];
+    if (error.code === "ENOENT") return [];
     throw error;
   });
 }
