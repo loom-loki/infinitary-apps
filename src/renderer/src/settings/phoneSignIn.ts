@@ -542,9 +542,10 @@ function sent(
   }
   if (id === "install") {
     // The install goes on there; `reached` asks after it.
-    if (event.away || !state.installing) return state;
+    if (event.away || state.at === "closed") return state;
     lookForClients(state, effects);
     effects.push({ do: "refresh" });
+    if (!state.installing) return state;
     const next = without(state, "installing");
     return ok && event.value === true ? next : { ...next, ...problem(m.accountsInstallFailed()) };
   }
@@ -655,10 +656,19 @@ function lookForClients(state: PhoneSignInState, effects: PhoneSignInEffect[]): 
   send("missing", "inf:auth:missing-clients", on(state), effects);
 }
 
-/** Leaves whatever runs: its sign-in is told to stop, again on each return until the home says it heard. */
+/** Leaves whatever runs: its sign-in is told to stop, again on each return until the home says it heard; an install is asked for no more. */
 function stopped(state: PhoneSignInState, effects: PhoneSignInEffect[]): PhoneSignInState {
   const { signInId } = state;
-  const rest = without(state, "pending", "signInId", "flow", "sending", "chose", "problem");
+  const rest = without(
+    state,
+    "pending",
+    "signInId",
+    "flow",
+    "sending",
+    "chose",
+    "installing",
+    "problem",
+  );
   if (!signInId || state.at !== "flow") return rest;
   cancel(signInId, effects);
   return { ...rest, cancels: [...state.cancels, signInId] };

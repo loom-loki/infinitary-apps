@@ -27,6 +27,7 @@ import { scratchDir } from "./helpers/scratchDirs";
 // Fixture: the phone check's own home with no subscription (tests/helpers/phoneSignIns.ts), asked as a
 // paired phone asks it, by the step both apps run. Every provider is answered in this process.
 // Budget: two local TLS homes with a paired client, and each code's fixed 1 s between two polls.
+vi.setConfig({ testTimeout: 10_000 });
 const HOME = "Test Mac mini";
 const KEYS = { opencode: "invented-opencode-key", wrongCode: "not-the-code" };
 
@@ -113,7 +114,7 @@ class Phone {
           if (!shows(this.step)) await this.happen({ type: "reached" } as never);
           return Boolean(shows(this.step));
         },
-        { timeout: 15_000, interval: 100 },
+        { interval: 100 },
       )
       .toBe(true);
     return this.step;
@@ -297,4 +298,4 @@ it("offers another connected subscription when the first mate's own sign-in laps
     await home.close();
     vi.unstubAllEnvs();
   }
-}, 60_000);
+}, 20_000);

@@ -302,6 +302,26 @@ describe("a page, then a pasted code", () => {
     expect(phone.press("install").sent()).toHaveLength(1);
   });
 
+  it("asks for a cancelled install no more, and says nothing of it on a later step", () => {
+    const phone = new Phone().happen({ type: "connect" });
+    phone.happen({ type: "sent", id: "missing", ok: true, value: ["claude"] });
+    phone.press("provider:anthropic-claude").press("install");
+    phone.facts = { ...phone.facts, reached: false };
+    phone.happen({ type: "sent", id: "install", ok: false, away: true });
+    phone.press("cancel");
+    phone.facts = { ...phone.facts, reached: true };
+    phone.happen({ type: "reached" });
+    expect(phone.sent().map(({ channel }) => channel)).not.toContain("inf:auth:install-client");
+
+    phone.press("provider:anthropic-claude").press("install").press("cancel");
+    phone.press("provider:github-copilot");
+    phone.happen({ type: "sent", id: "install", ok: true, value: false });
+    expect(phone.step.title).toBe("Where is your Copilot account?");
+    expect(phone.step.problem).toBeUndefined();
+    // What is installed there is read again, so Claude's next step fits it.
+    expect(phone.sent().map(({ channel }) => channel)).toContain("inf:auth:missing-clients");
+  });
+
   it("says nobody is logged in to that Mac, and offers to check again or connect another", () => {
     const phone = connect("anthropic-claude").owner();
     phone.home({
