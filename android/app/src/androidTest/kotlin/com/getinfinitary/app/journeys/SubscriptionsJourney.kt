@@ -34,8 +34,9 @@ class SubscriptionsJourney : SecretsJourney() {
         home("empty-cards")
         says("connect-title", "Connect a subscription to begin", 20_000)
         says("connect-line", "Your first mate on Test Mac mini needs one to answer you.")
-        seeText("Connect a subscription first")
-        assertFalse("The box takes nothing before there is a subscription to answer", requireVisible(By.res("message-input"), "the message box").isEnabled)
+        val box = requireVisible(By.res("message-input"), "the message box")
+        assertEquals("Connect a subscription first", box.contentDescription)
+        assertFalse("The box takes nothing before there is a subscription to answer", box.isEnabled)
         for (provider in listOf(CODEX, CLAUDE, GROK)) requireVisible(choice(provider), provider)
         looks("subscriptions-home", "connect-title")
 

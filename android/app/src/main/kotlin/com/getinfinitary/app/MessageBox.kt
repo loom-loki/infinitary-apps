@@ -447,7 +447,10 @@ fun MessageBox(
                         decorator = LinesCentered,
                         // A computer that lets the phone only read takes words alone, so there a copied picture offers no Paste.
                         modifier = (if (canChange) Modifier.contentReceiver { takePictures(it, ::addPhotos) } else Modifier)
-                            .fillMaxWidth().focusRequester(input).testTag("message-input").tabLeavesField().stylusField(LocalStylus.current)
+                            .fillMaxWidth().focusRequester(input).testTag("message-input")
+                            // The field covers the words behind it, and a field that takes nothing says why.
+                            .then(if (connectFirst == null) Modifier else Modifier.semantics { contentDescription = connectFirst })
+                            .tabLeavesField().stylusField(LocalStylus.current)
                             .onFocusChanged { focused = it.isFocused }
                             .onPreviewKeyEvent { event ->
                                 if (event.type != KeyEventType.KeyDown) false
