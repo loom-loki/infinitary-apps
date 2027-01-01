@@ -358,7 +358,9 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         until { compose.onAllNodesWithTag("keyring-check-again").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("keyring-check-again").assertIsEnabled()
         computer.inbox.close()
-        until { session.reach.value != PhoneReach.InReach }
+        until { !session.inReach }
+        // At once, while the words still say In reach.
+        assertEquals(PhoneReach.InReach, session.reach.value)
         compose.onNodeWithTag("keyring-check-again").assertIsNotEnabled()
     }
 

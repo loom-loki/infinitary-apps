@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import com.getinfinitary.kit.PhoneBrowserGate
 import com.getinfinitary.kit.PhoneKeyringGate
 import com.getinfinitary.kit.PhoneMessages
-import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSecrets
 import com.getinfinitary.kit.PhoneSession
 import com.getinfinitary.kit.openKeyring
@@ -74,7 +73,8 @@ internal fun KeyringForm(session: PhoneSession, secrets: PhoneSecrets, modifier:
     val context = LocalContext.current
     val computer = session.mac.collectAsState().value.name
     val canChange = session.changesOff.collectAsState().value == null
-    val inReach = session.reach.collectAsState().value == PhoneReach.InReach
+    // The live connection, which `changesOff` just above redraws for; `reach` says In reach for a while after it drops.
+    val inReach = session.inReach
     val store = secrets.approvals.collectAsState().value?.store ?: return
     val makes = store.makes
     var password by remember(makes) { mutableStateOf("") }
