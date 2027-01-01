@@ -217,6 +217,16 @@ extension PhoneJourney {
         XCTAssertEqual(kept?["enabled"] as? Bool, true)
         try await pressKeyThroughHome("escape")
         XCTAssertTrue(app.buttons["sign-in-close"].waitForAbsence(timeout: 10), app.debugDescription)
+
+        try await openAccount("openrouter")
+        pressByKeyboard("rename")
+        XCTAssertTrue(app.textFields["sign-in-field"].waitForPresence(timeout: 20), app.debugDescription)
+        pressByKeyboard("field")
+        app.typeKey("x", modifierFlags: [])
+        try await pressKeyThroughHome("escape")
+        XCTAssertTrue(app.buttons["sign-in-close"].waitForAbsence(timeout: 10), app.debugDescription)
+        kept = try await account("openrouter")
+        XCTAssertEqual(kept?["label"] as? String, "Side projects", "What was typed is dropped")
     }
 
     private func pressByKeyboard(_ stop: String) {

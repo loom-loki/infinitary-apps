@@ -2822,7 +2822,10 @@ Inside a part the journey asks its test home, which does it the same way, and a 
 `POST hinge-open`, `POST hinge-closed` and `GET hinge` move or read the hinge.
 `POST turn-book`, `POST turn-side-left` and `POST turn-side-right` turn the open Duo.
 `POST key-tab`, `POST key-return`, `POST key-down` and `POST key-escape` press a key.
-On any device XCTest's typist sends no key event for Escape, so a part whose row in `PHONE_PARTS` is marked `keys` gets the same key route on the iPhone and the iPad, and the gate builds the helper for it too; the `project-filter`, `talk-compose`, `talk-tasks` and `cards-carried` parts press Escape that way (`pressKeyThroughHome`).
+On any device XCTest's typist sends no key event for Escape,
+so a part whose row in `PHONE_PARTS` is marked `keys` gets the same key route on the iPhone and the iPad,
+and the gate builds the helper for it too.
+The `project-filter`, `cards-swipe`, `subscriptions`, `move-reach`, `talk-compose`, `talk-tasks` and `cards-carried` parts press Escape that way (`pressKeyThroughHome`).
 An open UIKit menu ignores the arrows and Return that typist sends and takes them from the key route, so on the iPad `cards-swipe` walks, picks from and closes the review button's model menu that way.
 The `fold` part (`testLayoutFollowsTheFold`) checks INF-4210's promises: closed, the one column under the tab strip, upright and on its side alike, since the closed Duo's outer screen keeps the app upright as it turns, and open like a book the sidebar beside the stage reaching the fold with the card beside it.
 With panels shown, the open Duo turns onto its side and back like a book four times, each side twice, and Home's card comes back to the place and width it had like a book each time (INF-4539): TestFlight 0.16.0 narrowed the card from 338 to 239 points on each turn back, since the column kept a fold inset read in the middle of the turn.

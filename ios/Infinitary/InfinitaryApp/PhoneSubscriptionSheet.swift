@@ -108,6 +108,7 @@ struct PhoneSubscriptionSheet: View {
             }
             .textFieldStyle(.phone).textInputAutocapitalization(.never).autocorrectionDisabled()
             .focused($typing).submitLabel(.go).onSubmit(send)
+            .onKeyPress(.escape) { subscriptions.close(); return .handled }
             .accessibilityLabel(field.label).accessibilityIdentifier("sign-in-field").phoneStop(Self.fieldStop, ring)
             PhoneChoiceRow {
                 Button(field.send, action: send).buttonStyle(PhoneChoiceStyle(primary: !step.buttons.contains { $0.tone == .primary }))
