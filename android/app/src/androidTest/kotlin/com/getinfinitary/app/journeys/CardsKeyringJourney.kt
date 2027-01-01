@@ -2,9 +2,11 @@ package com.getinfinitary.app.journeys
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -42,7 +44,7 @@ class CardsKeyringJourney : SecretsJourney() {
         eventually("Never said the keyring is not set up", 20_000) {
             device.findObject(By.res("keyring-state"))?.text == "The keyring on Test Mac mini is not set up yet. Secrets keeps its key there."
         }
-        assertFalse(dump(), exists(By.res("keyring-check-again")))
+        goes(By.res("keyring-check-again"))
 
         // Making it: two that differ send nothing, and neither does a confirmation the person backs out of.
         picture("1-keyring-not-set-up")
@@ -55,7 +57,7 @@ class CardsKeyringJourney : SecretsJourney() {
         fill(made, made)
         answerScreenLock()
         requireVisible(By.textStartsWith("The keyring on Test Mac mini is open."), "the open keyring", 20_000)
-        assertFalse(dump(), exists(By.res("keyring-password")))
+        goes(By.res("keyring-password"))
         picture("2-keyring-made")
         closePage()
 
@@ -63,8 +65,8 @@ class CardsKeyringJourney : SecretsJourney() {
         assertTrue(home("keyring-lock").getBoolean("locked"))
         val title = home("secrets-ask-keep").getString("title")
         onCard(title, "keyring-password", "the keyring's password")
-        assertFalse(dump(), exists(By.res("secret-ask-s1")))
-        assertFalse(dump(), exists(By.text("Save secret")))
+        goes(By.res("secret-ask-s1"))
+        goes(By.text("Save secret"))
         picture("3-keyring-on-card")
         type(title, "keyring-password", wrong)
         answerScreenLock()
@@ -80,7 +82,7 @@ class CardsKeyringJourney : SecretsJourney() {
 
         openPage()
         requireVisible(By.res("approval-switch"), "Approves secret uses", 20_000)
-        assertFalse(dump(), exists(By.res("keyring-state")))
+        goes(By.res("keyring-state"))
         closePage()
 
         // Infinitary starts again there with the keyring locked: the notice under the message box unlocks it, then goes.
@@ -94,8 +96,8 @@ class CardsKeyringJourney : SecretsJourney() {
         sendTakesAPress("Unlock")
         tap(By.res("keyring-send"))
         answerScreenLock()
-        assertTrue("The notice stayed\n${dump()}", waitForGone(By.res("keyring-notice"), 20_000))
-        assertFalse(dump(), exists(By.res("keyring-password")))
+        goes(By.res("keyring-notice"), 20_000)
+        goes(By.res("keyring-password"))
         assertFalse(home("keyring-state", method = "GET").getBoolean("locked"))
         val nowhere = home("keyring-kept-nowhere", method = "GET")
         assertEquals("$nowhere", 0, nowhere.getInt("holding"))
@@ -112,6 +114,11 @@ class CardsKeyringJourney : SecretsJourney() {
     /** `waitUntilEnabled` waits for the shown card, which stands behind Settings and the notice's sheet. */
     private fun sendTakesAPress(why: String) {
         eventually("$why never took a press", 20_000) { device.findObject(By.res("keyring-send"))?.isEnabled == true }
+    }
+
+    /** Waited for: a find reads its own node afresh, while the tree around it may still be the one before the redraw. */
+    private fun goes(selector: BySelector, timeout: Long = WAIT_MS) {
+        if (!waitForGone(selector, timeout)) fail("$selector stayed\n${dump()}")
     }
 
     private fun says(words: String) {
