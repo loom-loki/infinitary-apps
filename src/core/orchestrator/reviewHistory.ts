@@ -12,6 +12,7 @@ import { BRIEF_CARRIED_LEAD } from "../prompts/choiceCarried";
 import type { KeptKeyOf } from "../storage/keptLines";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { servedAnswers, type WordsTasks } from "../tasks/servedCaptainWords";
 import { cardEmitter } from "./cardIds";
 import { answersWithAuthorWordsMarked, holdsReaderData, READER_DATA_LABEL } from "./readerData";
 import { carriedLines, type QuotedCard, quotedCard, quotedWords } from "./readerReplies";
@@ -63,7 +64,7 @@ export type ReviewHistoryEntry =
     };
 
 /** What the history reads: the task record's own readers, nothing new. */
-export type ReviewHistoryReader = {
+export type ReviewHistoryReader = WordsTasks & {
   timeline(id: string): TaskEvent[];
   resolve(ref: string): TaskRecord | undefined;
   graph: {
@@ -240,7 +241,9 @@ export function reviewHistory(
   }
   entries.push(...basisAnswers(reader, builder));
   entries.push(...builtOnAnswers(reader, builder));
-  entries.push(...permissionEntries(builder.delivery?.liveValidation));
+  const validation = builder.delivery?.liveValidation;
+  if (validation)
+    entries.push(...permissionEntries(servedAnswers(validation, builder.id, reader, "line")));
   return entries
     .map((entry, index) => ({ entry, index }))
     .sort((a, b) => a.entry.at - b.entry.at || a.index - b.index)
@@ -351,8 +354,7 @@ function answersOn(
 }
 
 /** Each validation request the captain was asked about, with its answer and, for a gap, whether it still covers the latest run. */
-function permissionEntries(state: LiveValidation | undefined): ReviewHistoryEntry[] {
-  if (!state) return [];
+function permissionEntries(state: LiveValidation): ReviewHistoryEntry[] {
   const latest = state.runs.at(-1);
   return state.permissions.map((permission) => {
     const { request } = permission;

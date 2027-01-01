@@ -25,6 +25,7 @@ import { savedShortTitle, savedTaskTitle, shortTitleRefusal } from "@shared/task
 import type { RepetitionNotice, ToolObservation } from "@shared/toolCompletion";
 import { recordsCopy } from "../computers/recordsCopy";
 import type { BriefPart, SpawnIntent } from "../orchestrator/intentBrief";
+import { CardStore } from "../storage/cardStore";
 import { isHostRaisedShape } from "../storage/changeStore";
 import type { AppDatabase } from "../storage/db";
 import type { KeptKeyOf, KeptNoteKey } from "../storage/keptLines";
@@ -385,6 +386,8 @@ export class TaskService {
    * while its file cannot be opened.
    */
   readonly searchIndex: TaskSearchIndex | undefined;
+  /** A card as the record holds it, for whose words an agent is served from it (`servedCaptainWords.ts`). */
+  readonly card: CardStore["get"];
   private readonly writer: TaskWriter;
   private readonly moves: ProjectMoveContext;
   /** What `keepTimeAtClose` set to read a close's time ahead. */
@@ -392,6 +395,8 @@ export class TaskService {
 
   constructor(private readonly options: TaskServiceOptions) {
     this.writer = new TaskWriter(options);
+    const cards = new CardStore(options.db);
+    this.card = (id) => cards.get(id);
     this.projects = this.writer.projects;
     this.graph = new TaskGraph(this.writer, this);
     this.moves = { writer: this.writer, graph: this.graph, repos: options.repos };
