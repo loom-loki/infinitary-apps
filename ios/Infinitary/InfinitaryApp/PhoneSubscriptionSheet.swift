@@ -72,8 +72,8 @@ struct PhoneSubscriptionSheet: View {
                     ForEach(buttons) { button in
                         Button(button.label) { subscriptions.press(button.id) }
                             .buttonStyle(PhoneChoiceStyle(primary: button.tone == .primary, danger: button.tone == .danger))
-                            .disabled(button.busy == true).phoneStop(button.id, ring)
-                            .accessibilityIdentifier("sign-in-\(button.id)")
+                            .disabled(button.busy == true)
+                            .accessibilityIdentifier("sign-in-\(button.id)").phoneStop(button.id, ring)
                     }
                 }
                 if let foot = step.foot { PhoneNoteLine(foot).accessibilityIdentifier("sign-in-foot") }
@@ -138,8 +138,8 @@ struct PhoneSignInChoices: View {
                     .padding(.horizontal, PhoneTheme.space4).padding(.vertical, PhoneTheme.space3)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                 }
-                .buttonStyle(PhoneRowStyle()).phoneStop(choice.id, ring)
-                .accessibilityIdentifier("sign-in-choice-\(choice.id)")
+                .buttonStyle(PhoneRowStyle())
+                .accessibilityIdentifier("sign-in-choice-\(choice.id)").phoneStop(choice.id, ring)
             }
         }
     }
