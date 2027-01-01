@@ -9,13 +9,17 @@ struct PhoneSubscriptionSheet: View {
     let step: PhoneSignInStep
     @State private var draft = ""
     @FocusState private var typing: Bool
+    @Environment(\.openURL) private var openURL
 
     /// The bar's own Close stands for a step's.
     private var buttons: [PhoneSignInStep.Button] { step.buttons.filter { $0.id != "close" } }
     private var stops: [PhoneStop] {
         step.choices.map { choice in PhoneStop(id: choice.id, press: { subscriptions.press(choice.id) }) }
+            + (step.field == nil ? [] : [PhoneStop(id: Self.fieldStop, press: { typing = true })])
+            + step.links.compactMap { link in URL(string: link.url).map { url in PhoneStop(id: link.url, press: { openURL(url) }) } }
             + buttons.map { button in PhoneStop(id: button.id, press: { if button.busy != true { subscriptions.press(button.id) } }) }
     }
+    private static let fieldStop = "field"
     private var pageUp: Binding<Bool> {
         Binding(get: { subscriptions.page != nil }, set: { if !$0 { subscriptions.page = nil } })
     }
@@ -46,10 +50,11 @@ struct PhoneSubscriptionSheet: View {
                         .accessibilityIdentifier("sign-in-command")
                 }
                 if !step.choices.isEmpty { PhoneSignInChoices(choices: step.choices, ring: ring) { subscriptions.press($0) } }
-                if let field = step.field { entry(field) }
+                if let field = step.field { entry(field, ring) }
                 ForEach(step.links, id: \.url) { link in
                     if let url = URL(string: link.url) {
                         Link(link.label, destination: url).font(PhoneFont.callout).foregroundStyle(PhoneTheme.accent).frame(minHeight: 44)
+                            .phoneStop(link.url, ring)
                     }
                 }
                 if let waiting = step.waiting {
@@ -92,7 +97,7 @@ struct PhoneSubscriptionSheet: View {
         .presentationDragIndicator(.visible).phoneSheetSurface()
     }
 
-    @ViewBuilder private func entry(_ field: PhoneSignInStep.Field) -> some View {
+    @ViewBuilder private func entry(_ field: PhoneSignInStep.Field, _ ring: PhoneStopRing) -> some View {
         let ready = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !subscriptions.sending
         let send = { if ready { typing = false; subscriptions.enter(draft) } }
         VStack(alignment: .leading, spacing: PhoneTheme.space2) {
@@ -103,7 +108,7 @@ struct PhoneSubscriptionSheet: View {
             }
             .textFieldStyle(.phone).textInputAutocapitalization(.never).autocorrectionDisabled()
             .focused($typing).submitLabel(.go).onSubmit(send)
-            .accessibilityLabel(field.label).accessibilityIdentifier("sign-in-field")
+            .accessibilityLabel(field.label).accessibilityIdentifier("sign-in-field").phoneStop(Self.fieldStop, ring)
             PhoneChoiceRow {
                 Button(field.send, action: send).buttonStyle(PhoneChoiceStyle(primary: !step.buttons.contains { $0.tone == .primary }))
                     .disabled(!ready).accessibilityIdentifier("sign-in-send")

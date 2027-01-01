@@ -1,7 +1,9 @@
 package com.getinfinitary.app.journeys
 
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
@@ -193,6 +195,7 @@ class SubscriptionsJourney : SecretsJourney() {
         scrolledTo(By.res("sign-in-pause"), "Pause, once resumed", 20_000)
         assertEquals(true, account(OPENROUTER)?.getBoolean("enabled"))
         closeSteps()
+        manageByKeyboard()
 
         openAccount(CLAUDE)
         press("remove")
@@ -205,6 +208,46 @@ class SubscriptionsJourney : SecretsJourney() {
         back()
         if (waitFor(By.res("settings-button"), 5_000) == null) back()
         requireVisible(By.res("settings-button"), "Home, once Settings closed")
+    }
+
+    /** The same row and steps from a hardware keyboard alone: Tab reaches each, the step's own field included. */
+    private fun manageByKeyboard() {
+        pressByKeyboard("intelligence-account-${account(OPENROUTER)?.getString("id")}")
+        requireVisible(By.res("sign-in-pause"), "the account's steps, by keyboard", 20_000)
+        pressByKeyboard("sign-in-pause")
+        requireVisible(By.res("sign-in-resume"), "Resume, once paused by keyboard", 20_000)
+        assertEquals(false, account(OPENROUTER)?.getBoolean("enabled"))
+        tabTo("sign-in-resume")
+        picture("subscriptions-keyboard")
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        requireVisible(By.res("sign-in-pause"), "Pause, once resumed by keyboard", 20_000)
+        pressByKeyboard("sign-in-rename")
+        requireVisible(By.res("sign-in-field"), "the name's field, by keyboard", 20_000)
+        tabTo("sign-in-field")
+        device.pressKeyCode(KeyEvent.KEYCODE_MOVE_END)
+        device.pressKeyCode(KeyEvent.KEYCODE_S)
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        says("sign-in-title", "Side projects")
+        assertEquals("Side projects", account(OPENROUTER)?.getString("label"))
+        assertEquals(true, account(OPENROUTER)?.getBoolean("enabled"))
+        device.pressKeyCode(KeyEvent.KEYCODE_ESCAPE)
+        if (!waitForGone(By.res("sign-in-title"), 10_000)) fail("The steps stayed after Escape\n${dump()}")
+    }
+
+    private fun pressByKeyboard(tag: String) {
+        tabTo(tag)
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+    }
+
+    private fun tabTo(tag: String) {
+        repeat(20) {
+            // A stop a key scrolled into view can be missing from the cached nodes.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) instrumentation.uiAutomation.clearCache()
+            if (waitFor(By.res(tag).focused(true), 500) != null) return
+            device.pressKeyCode(KeyEvent.KEYCODE_TAB)
+            CardNodes.awaitSettled()
+        }
+        fail("Tab never reached $tag\n${dump()}")
     }
 
     /** The first mate's own card about a lapsed sign-in: Sign in opens that account's steps, and Move offers the other. */

@@ -176,6 +176,7 @@ extension PhoneJourney {
         kept = try await account("openrouter")
         XCTAssertEqual(kept?["enabled"] as? Bool, true)
         closeSteps()
+        if UIDevice.current.userInterfaceIdiom == .pad { try await manageByKeyboard() }
 
         try await openAccount("anthropic-claude")
         pressStep("remove")
@@ -188,6 +189,48 @@ extension PhoneJourney {
         XCTAssertNil(removed, "Disconnected on the computer")
         tapOnPhone(app.buttons["close-phone-settings"], repeatDiscarded: false)
         XCTAssertTrue(app.buttons["close-phone-settings"].waitForAbsence(timeout: 10), app.debugDescription)
+    }
+
+    /// The same rows and steps from an iPad's keyboard alone: the arrows reach each, the step's own field included.
+    private func manageByKeyboard() async throws {
+        let held = try await account("openrouter")
+        let id = try XCTUnwrap(held?["id"] as? String)
+        arrowTo(NSPredicate(format: "identifier BEGINSWITH 'phone-settings-ring-account-' AND identifier ENDSWITH %@", id), "the account")
+        app.typeKey("\n", modifierFlags: [])
+        XCTAssertTrue(signInButton("pause").waitForPresence(timeout: 20), app.debugDescription)
+        pressByKeyboard("pause")
+        XCTAssertTrue(signInButton("resume").waitForPresence(timeout: 20), app.debugDescription)
+        picture("subscriptions-keyboard")
+        var kept = try await account("openrouter")
+        XCTAssertEqual(kept?["enabled"] as? Bool, false)
+        pressByKeyboard("resume")
+        XCTAssertTrue(signInButton("pause").waitForPresence(timeout: 20), app.debugDescription)
+        pressByKeyboard("rename")
+        XCTAssertTrue(app.textFields["sign-in-field"].waitForPresence(timeout: 20), app.debugDescription)
+        pressByKeyboard("field")
+        app.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: .command)
+        app.typeKey("s", modifierFlags: [])
+        app.typeKey("\n", modifierFlags: [])
+        settingsShows(signInPart("sign-in-title"), "Side projects")
+        kept = try await account("openrouter")
+        XCTAssertEqual(kept?["label"] as? String, "Side projects")
+        XCTAssertEqual(kept?["enabled"] as? Bool, true)
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        XCTAssertTrue(app.buttons["sign-in-close"].waitForAbsence(timeout: 10), app.debugDescription)
+    }
+
+    private func pressByKeyboard(_ stop: String) {
+        arrowTo(NSPredicate(format: "identifier == %@", "phone-settings-ring-\(stop)"), stop)
+        app.typeKey("\n", modifierFlags: [])
+    }
+
+    private func arrowTo(_ ring: NSPredicate, _ stop: String) {
+        let drawn = app.descendants(matching: .any).matching(ring).firstMatch
+        for _ in 0..<12 {
+            app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+            if drawn.waitForPresence(timeout: 1) { return }
+        }
+        XCTFail("The arrows never reached \(stop)\n\(app.debugDescription)")
     }
 
     /// The first mate's own card about a lapsed sign-in: Sign in opens that account's steps, and Move offers the other.

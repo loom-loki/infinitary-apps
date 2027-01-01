@@ -2360,6 +2360,8 @@ what to draw and what to do;
 `PhoneSubscriptions` runs it,
 sends its requests and asks for the owner's yes,
 and `PhoneSubscriptionSheet` draws its step.
+From a keyboard the arrows and Tab walk a step's choices, its field, its links and its buttons:
+Return on the field starts typing there, Return again sends it, and Escape closes the steps.
 
 | Provider | Its steps |
 | --- | --- |
