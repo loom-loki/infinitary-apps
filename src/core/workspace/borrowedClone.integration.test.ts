@@ -116,6 +116,7 @@ describe("a clone nothing mounts", () => {
       "refs/remotes/origin/HEAD",
       "refs/remotes/origin/main",
       "refs/tags/v1",
+      `refs/worktree/infinitary/copy-of/${TASK}`,
     ]);
     expect(await git(cwd, ["status", "--porcelain"])).toBe("");
   });
