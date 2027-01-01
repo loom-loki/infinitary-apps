@@ -5,7 +5,7 @@ extension PhoneJourney {
     /// INF-3563, the approved plan and the captain's choices on it: the phone's Settings shows the computer's
     /// Intelligence (the allowance only), Automation (Pause, Resume, Pause all, and a draft turned on after the
     /// computer's review), Usage (read only), Projects and Runbooks, in the computer's own words. Each account opens what
-    /// the phone may do with it, which the subscriptions part drives.
+    /// the phone may do with it, which the subscriptions-manage part drives.
     /// Community, the list's last row, is the settings-community part's to open.
     /// Data: this part's computer starts with four accounts, the allowance readings of three, two projects, a few weeks
     /// of recorded usage and four automations (tests/helpers/phoneSettings.ts), each written by the app's own writers,

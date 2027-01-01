@@ -20,8 +20,9 @@ import java.util.regex.Pattern
  * The `settings-pages` part (scripts/android-test-plan.ts), what the iPhone's `testSettingsPages` checks: Settings shows
  * the computer's Projects, Intelligence, Runbooks, Usage and Automation in the computer's own words (docs/android.md,
  * "Settings pages in the computer's words"), with the changes the phone may make. Each account opens what the phone may
- * do with it, which the `subscriptions` part drives; making, changing and deleting anything else stay on the computer. Community is the `settings-community` part's; here it is read only as one of the pages a
- * phone that may only read, larger text and Arabic reach.
+ * do with it, which the `subscriptions-manage` part drives; making, changing and deleting anything else stay on the
+ * computer. Community is the `settings-community` part's; here it is read only as one of the pages a phone that may
+ * only read, larger text and Arabic reach.
  *
  * Data: the test home starts on the Settings data (`tests/helpers/phoneSettings.ts`): four accounts, the allowance
  * readings of three, two projects, a few weeks of recorded usage and four automations, each written by the app's own
