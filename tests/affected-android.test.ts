@@ -169,6 +169,7 @@ describe("a change to the Settings words bundle", () => {
       "settings-items",
       "secrets-approvals",
       "subscriptions",
+      "subscriptions-manage",
       "fold",
       "keys",
       "stylus",
