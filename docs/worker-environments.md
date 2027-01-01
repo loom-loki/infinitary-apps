@@ -231,7 +231,8 @@ A task that was inside and opens again where its driver shares a folder has its 
   What git can read is saved as at any close, but the clone stays with the container, a move to another computer waits, and only a discard lets that file or repository go.
   A discard ends the container as soon as the clone is gone (`LeftoverPrograms.discarded`).
 - **A container that stays after its task closed** is stopped (`environment/stop`), so it uses no processor or memory, and it keeps its files.
-  The files or repositories it stays for are kept as `home` in `environment.json`, so neither a reading nor a later start of the app starts it to hear the same.
+  The files or repositories it stays for are kept as `aside` in `environment.json` (`docs/saved-data/left-cloud-sandboxes.md`),
+  so neither a reading nor a later start of the app starts it to hear the same.
   When its work could not be read for another reason, each start of the app starts it once, asks and stops it again, and nothing in between does.
   One that a person started by hand is asked anew.
 - **A container that stopped** holds the only copy, so it is started again (`environment/start`) for its open task, never replaced.

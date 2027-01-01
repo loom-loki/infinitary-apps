@@ -7,7 +7,7 @@ import { FolderHoldsMount } from "../folderMounts";
 import { checkFile } from "../knowledge/sources";
 import { CopyInUse } from "../workspace/copyInUse";
 import type { FolderLeft } from "../workspace/ownCopy";
-import { CopyHoldsRepositories, CopyHoldsUnreadFiles } from "../workspace/taskClone";
+import { staysForItsWork } from "../workspace/taskClone";
 import { holdsUnmergedWork, type UnmergedWork } from "../workspace/unmergedWork";
 import type { KeptWork } from "../workspace/workspaceService";
 
@@ -252,8 +252,7 @@ export async function retireCopy(
     if (caught instanceof CopyInUse) return { outcome: "kept", reason: caught.reason, inUse: true };
     if (
       caught instanceof CopyHoldsUnkeptWork ||
-      caught instanceof CopyHoldsUnreadFiles ||
-      caught instanceof CopyHoldsRepositories ||
+      staysForItsWork(caught) ||
       caught instanceof FolderHoldsMount ||
       caught instanceof CopyKeptThere
     )

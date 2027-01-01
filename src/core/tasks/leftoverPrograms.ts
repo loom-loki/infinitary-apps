@@ -22,6 +22,7 @@ import { processRoots } from "../placed/processRoots";
 import { hostPlatform } from "../platform";
 import { removeUnlocking } from "../removePastRefusals";
 import type { TaskRecord } from "../storage/taskRecords";
+import { staysForItsWork } from "../workspace/taskClone";
 import { type KeptJob, type KeptJobs, keptJobsAt } from "./keptJobs";
 import { keepLeftovers, LeftBehindHere, type LeftBehindOptions } from "./leftBehind";
 import { dropStopsLeftWith, readStopsLeftWith } from "./stopsLeftWith";
@@ -198,10 +199,11 @@ export async function sweepLeftovers(input: LeftoverSweep): Promise<LeftoversRep
   const timeMs = input.stopTimeMs ?? STOP_TIME_MS;
   const inside = await runInside(input.taskFolder, environment, timeMs);
   // One that could not be destroyed stays in its own record, for the next start to destroy.
+  // One that stays for its work did not fail to stop: the closed task's line says why it stays.
   if (environment)
-    await environment
-      .close()
-      .catch(() => inside.push({ label: environment.name, outcome: "failed" }));
+    await environment.close().catch((error: unknown) => {
+      if (!staysForItsWork(error)) inside.push({ label: environment.name, outcome: "failed" });
+    });
   // Its record closed before this sweep, so its key already opens nothing;
   // its stops carry the branches it created on, wherever they run next.
   if (input.taskId) stampGitBranches(input.taskFolder, input.taskId, takeGitCreated(input.taskId));

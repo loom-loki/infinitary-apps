@@ -210,6 +210,12 @@ export class CopyHoldsRepositories extends SaidError {
   }
 }
 
+/** Whether a copy inside, and so the container or sandbox it is in, stays on purpose, for what it holds. */
+export const staysForItsWork = (
+  caught: unknown,
+): caught is CopyHoldsUnreadFiles | CopyHoldsRepositories =>
+  caught instanceof CopyHoldsUnreadFiles || caught instanceof CopyHoldsRepositories;
+
 /**
  * `syncTaskClone` for a caller that goes on to read the task's work from its
  * branch in the project: it refuses while that branch is someone else's.

@@ -26,7 +26,7 @@ import { SessionHost } from "../helper/sessionHost";
 import { WorkingCopies } from "../helper/workingCopies";
 import { configureGitRoute } from "../hostEnv";
 import { appPathsFor } from "../paths";
-import { LeftoverPrograms } from "../tasks/leftoverPrograms";
+import { LeftoverPrograms, sweepLeftovers } from "../tasks/leftoverPrograms";
 import { APP_KEPT_PARTS, removeTaskLeftovers } from "../tasks/taskLeftovers";
 import { cloneSettingsDir } from "../workspace/cloneSettings";
 import { git } from "../workspace/git";
@@ -388,15 +388,21 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
   );
 
   it.skipIf(process.getuid?.() === 0).each([
-    ["an unread file", "echo b >closed.txt; chmod 000 closed.txt", "cannot read closed.txt, so"],
+    [
+      "an unread file",
+      "echo b >closed.txt; chmod 000 closed.txt",
+      "cannot read closed.txt, so",
+      { unread: ["closed.txt"] },
+    ],
     [
       "a repository of its own",
       "mkdir -p tools/kit; git -C tools/kit init -q; echo plan >tools/kit/plan.md",
       "cannot come home with the work: tools/kit.",
+      { repositories: ["tools/kit"] },
     ],
   ])(
     "keeps %s past the task's close, a restart and a week, until the task is discarded",
-    async (_, make, named) => {
+    async (_, make, named, aside) => {
       const { repo, task, cwd } = await project();
       const here = environments();
       const { enter } = await here.open(task);
@@ -407,11 +413,20 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
 
       // A move takes the work elsewhere and then removes this copy.
       await expect(bringTaskBranch(cwd, { whole: true })).rejects.toThrow(named);
-      await expect(here.close(TASK)).rejects.toThrow(named);
+      const folder = join(home, "tasks", TASK);
+      const environment = await here.closing(TASK);
+      const close = { taskFolder: folder, folders: [], ...(environment && { environment }) };
+      // It stays on purpose, so the closed task's timeline names no stop that failed.
+      expect((await sweepLeftovers(close)).stops).toEqual([]);
       // The captain's answer: "Stop it, and start it only when Infinitary needs it".
       const stopped = { running: [false], starts: 1 };
       expect(containers()).toEqual(stopped);
+      await expect(here.close(TASK)).rejects.toThrow(named);
       expect(await here.closing(TASK)).not.toHaveProperty("enter");
+      // An earlier version takes any `home` for word that all the work is here, and destroys it.
+      const record: unknown = JSON.parse(readFileSync(join(folder, "environment.json"), "utf8"));
+      expect(record).toMatchObject({ aside });
+      expect(record).not.toHaveProperty("home");
       expect(await workspace.retireTaskWorktree(copy)).toEqual({
         outcome: "kept",
         reason: expect.stringContaining(named),
@@ -423,7 +438,6 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
       expect(await git(repo, ["show", `${ref}:open.txt`])).toBe("edit");
       expect(await git(repo, ["log", "-1", "--format=%s", `${ref}^`])).toBe("last");
       expect(await workspace.taskWorkStatus(copy)).toMatchObject({ dirty: true });
-      const folder = join(home, "tasks", TASK);
       await removeTaskLeftovers(folder, join(root, "trash"), TASK, APP_KEPT_PARTS, () => {});
       forgetInside(id);
       const later = environments();
@@ -434,18 +448,28 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
 
       const world = settleWorld({
         worktreeDir: cwd,
-        leftovers: new LeftoverPrograms({
-          crewmatesDir: join(root, "tasks"),
-          environments: later,
-          tasks: { get: () => undefined, note: () => {}, graph: {} as never },
-        }),
+        leftovers: {
+          begin: (taskId, after) => leftovers.begin(taskId, after),
+          settled: (taskId) => leftovers.settled(taskId),
+          discarded: (taskId) => leftovers.discarded(taskId),
+        },
       });
+      const leftovers = new LeftoverPrograms({
+        crewmatesDir: join(home, "tasks"),
+        environments: later,
+        tasks: world.tasks,
+      });
+      const noted = vi.spyOn(world.tasks, "note");
       world.retireCopy = () => workspace.retireTaskWorktree(copy);
       world.removeCopy = () => workspace.removeTaskWorktree(copy);
       world.tasks.close(TASK, { status: "dropped", reason: "cancelled", actor: "captain" });
       const discard = { actor: "captain", reason: "discarded" } as const;
       expect(await world.drops.drop(TASK, discard)).toMatchObject({ ok: true });
       expect(existsSync(cwd)).toBe(false);
+      // The discard's own sweep asks it first, and is no failed stop either.
+      await leftovers.settled(TASK);
+      for (const [, , options] of noted.mock.calls)
+        expect(options?.data ?? {}).not.toHaveProperty("leftoversUnresolved");
       // It goes with the discard, and waits for no later start.
       expect(containers()).toEqual({ running: [], starts: 1 });
       expect(existsSync(join(folder, "environment.json"))).toBe(false);

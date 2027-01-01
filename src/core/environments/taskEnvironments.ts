@@ -72,10 +72,17 @@ type Kept = At & {
    * ran; `true` alone says that this has no answer, and one from before
    * `repositories` was asked has none of that. A container or virtual machine
    * here has it once its task's close refused to end it (`#setAside`), with
-   * the files git there cannot read where it refused for those.
+   * the files git there cannot read where it refused for those, and its file
+   * says so as `aside` (`Saved`).
    */
   home?: true | (Partial<Uncarried> & { unread?: readonly string[] });
 };
+/**
+ * The record as its file has it. An app from before `aside` takes any `home`
+ * for word that all the work is here, and would destroy a container of this
+ * computer with the files it was kept for.
+ */
+type Saved = Kept & { aside?: Kept["home"] };
 const KEPT_FILE = "environment.json";
 /** The same record of a cloud sandbox its task has left, until it is deleted. */
 const LEFT_FILE = "environment-left.json";
@@ -1240,12 +1247,15 @@ async function readKept(file: string): Promise<Kept | undefined> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw error;
   }
-  return JSON.parse(text) as Kept;
+  const { aside, ...kept } = JSON.parse(text) as Saved;
+  return { ...(kept as Kept), ...(aside && { home: aside }) };
 }
 
 async function writeKept(file: string, kept: Kept): Promise<void> {
   const draft = `${file}.${randomUUID().slice(0, 8)}`;
-  await writeFile(draft, JSON.stringify(kept), { mode: 0o600 });
+  const saved: Saved =
+    kept.home && kept.runtime !== CLOUD ? { ...unasked(kept), aside: kept.home } : kept;
+  await writeFile(draft, JSON.stringify(saved), { mode: 0o600 });
   await rename(draft, file);
 }
 
