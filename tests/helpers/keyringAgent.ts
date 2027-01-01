@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import type { Socket } from "node:net";
 import { createInterface } from "node:readline";
 import type { KeyringPassword, SecretCustody } from "@core/secrets/custody";
 
@@ -48,7 +49,10 @@ export function keyringAgent(command: string[]) {
   };
   const start = () => {
     const started = spawn(program, args, { stdio: ["pipe", "pipe", "inherit"] });
+    // Nor do its pipes keep the home's process up once the part ended.
     started.unref();
+    (started.stdin as Socket).unref();
+    (started.stdout as Socket).unref();
     const current = () => child === started;
     started.once("error", (error) => current() && end(error.message));
     started.once("exit", (code) => current() && end(`The keyring agent ended with ${code}`));
