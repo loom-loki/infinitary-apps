@@ -1,6 +1,6 @@
 # Worker Environment Protocol
 
-Draft 0.1 · [MIT licence](LICENSE) · [Changes and versions](GOVERNANCE.md)
+Draft 0.2 · [MIT licence](LICENSE) · [Changes and versions](GOVERNANCE.md)
 
 The Worker Environment Protocol is the contract between an agent orchestrator and a driver that provisions a container, virtual machine or cloud sandbox and runs commands there. The orchestrator can keep the agent loop outside or use the optional profile for an agent inside. Neither setup requires the driver to speak the agent's own protocol.
 
@@ -137,7 +137,7 @@ An answer to `initialize`:
 
 ```json driver.initialize.result
 {
-  "protocolVersion": "0.1",
+  "protocolVersion": "0.2",
   "driver": { "name": "docker", "version": "0.1.0" },
   "provider": null,
   "platforms": [{ "os": "linux", "arch": "amd64" }],
@@ -417,7 +417,7 @@ The kit normally gives a check 180 seconds. For a VM that stops without a lease,
 
 ### Reference runs
 
-These runs use only the standalone directory. The drivers and the container and cloud kits come from Infinitary's main revision `1a3f6d7d83d8ca8332e6cd63f3cf2cb47b68476b`. The Tart rerun uses that same driver and the kit's separate phase deadlines described above. All three runs exercise the inside profile with a stand-in worker, not a real agent.
+These three runs were of draft 0.1, before the kit had a check of `environment/stop`; none is recorded of 0.2 yet. They use only the standalone directory. The drivers and the container and cloud kits come from Infinitary's main revision `1a3f6d7d83d8ca8332e6cd63f3cf2cb47b68476b`. The Tart rerun uses that same driver and the kit's separate phase deadlines described above. All three runs exercise the inside profile with a stand-in worker, not a real agent.
 
 | Runtime | Host and base | Result |
 | --- | --- | --- |

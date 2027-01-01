@@ -14,6 +14,7 @@ import { attachJournal, startWithJournal } from "../lib/journal.ts";
 import {
   type DriverFacts,
   type EnvironmentSpec,
+  PROTOCOL_VERSION,
   requireShape,
   specDigest,
 } from "../lib/protocol.ts";
@@ -440,7 +441,7 @@ const last: Check = {
     const { id } = bench.shared;
     const again = bench.connect();
     try {
-      await again.request("initialize", { protocolVersion: "0.1" });
+      await again.request("initialize", { protocolVersion: PROTOCOL_VERSION });
       const { environments } = await again.request("environment/list", { owner: bench.owner });
       expect(
         environments.some((one) => one.id === id),
@@ -525,7 +526,7 @@ const rules: Check[] = [
       );
       const second = bench.connect();
       try {
-        await second.request("initialize", { protocolVersion: "0.1" });
+        await second.request("initialize", { protocolVersion: PROTOCOL_VERSION });
         await Promise.all([bench.create(spec, id), bench.create(spec, id)]);
         await bench.sh(id, "echo kept >/tmp/kept");
         const again = await second.request("environment/create", { id, spec });

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mismatch } from "./schema.ts";
 
-export const PROTOCOL_VERSION = "0.1";
+export const PROTOCOL_VERSION = "0.2";
 
 export type Isolation = "none" | "container" | "vm";
 export type Platform = { os: "linux" | "macos" | "windows"; arch: "amd64" | "arm64" };
