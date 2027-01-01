@@ -74,11 +74,13 @@ export function signInActionHandlers(
         {
           enterpriseHost: options?.enterpriseHost,
           signInId: options?.signInId,
+          // Only a window asks where to use the new account; a named sign-in starts before anything is
+          // read, so a stop or a look by its name always finds it.
           ...(options?.deviceId
             ? {
-                connectedAtHome: (await services.vault.views()).some(
-                  (account) => account.connected,
-                ),
+                connectedAtHome:
+                  !options.signInId &&
+                  (await services.vault.views()).some((account) => account.connected),
               }
             : {}),
         },

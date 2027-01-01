@@ -1991,6 +1991,7 @@
   "settingsPhoneConnectCopilotBadAddress": "Đó không phải là địa chỉ GitHub Enterprise. Địa chỉ có dạng company.ghe.com.",
   "settingsPhoneConnectCopilotGetCode": "Lấy mã",
   "settingsPhoneConnectCopilotWhere": "Tài khoản Copilot của bạn ở đâu?",
+  "settingsPhoneConnectDoThere": "Thực hiện việc này trên {computer}.",
   "settingsPhoneConnectGone": "Tài khoản đó không còn trên {computer}.",
   "settingsPhoneConnectInstallClaude": "{computer} cần có Claude Code trước khi bạn đăng nhập vào Claude. {computer} có thể cài đặt ngay từ Anthropic.",
   "settingsPhoneConnectKeeps": "{computer} hoàn tất đăng nhập và giữ thông tin đó. Điện thoại này không giữ gì cả.",

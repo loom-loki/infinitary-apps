@@ -115,6 +115,8 @@ const SIGN_IN_ANOTHER = contractChange("computer-sign-in-another");
 type Running = DeviceSignInFlow & {
   /** The person's word for a project host ("GitHub"). */
   readonly name?: string;
+  /** One view named it and shows it alone: no window lists it, and no other sign-in replaces it. */
+  readonly named?: true;
 };
 
 type Said = { signIns: ComputerSignIns | null; asOf?: number; unanswered?: boolean };
@@ -243,8 +245,8 @@ export class DeviceSignIns {
         ...(this.takesModelCheck(device.id) ? { modelCheck: true } : {}),
         signIns: this.narrowed(said?.signIns ?? null),
         flows: [...this.running.values()]
-          .filter((flow) => flow.deviceId === device.id)
-          .map(({ name: _name, ...flow }) => flow),
+          .filter((flow) => flow.deviceId === device.id && !flow.named)
+          .map(({ name: _name, named: _named, ...flow }) => flow),
         ...(said?.asOf !== undefined ? { asOf: said.asOf } : {}),
         ...(said?.unanswered ? { unanswered: true } : {}),
       };
@@ -385,6 +387,7 @@ export class DeviceSignIns {
     }
     const signInId = named ?? randomBytes(16).toString("base64url");
     if (
+      !named &&
       !accountId &&
       this.takesUseOn(deviceId) &&
       (connectedAtHome ||
@@ -399,6 +402,7 @@ export class DeviceSignIns {
       target: "account",
       phase: "running",
       ...(accountId ? { accountId } : {}),
+      ...(named ? { named: true } : {}),
     });
     try {
       // An out-of-reach computer reports no version, so reach is checked before any change it must list.
@@ -1544,6 +1548,7 @@ export class DeviceSignIns {
     const use = this.uses.has(flow.signInId);
     for (const [id, previous] of this.running) {
       if (previous.deviceId !== flow.deviceId || previous.target !== flow.target) continue;
+      if (previous.named || flow.named) continue;
       if (
         use
           ? previous.accountId === flow.accountId && previous.phase === "ended"
@@ -1559,7 +1564,9 @@ export class DeviceSignIns {
     const running = this.running.get(signInId);
     if (!running || running.phase === "ended") return;
     const { prompt: _prompt, ...identity } = running;
-    if (step.outcome === "signed-in" || step.outcome === "cancelled") this.running.delete(signInId);
+    // `flows` keeps how a named one ended.
+    if (running.named || step.outcome === "signed-in" || step.outcome === "cancelled")
+      this.running.delete(signInId);
     else this.running.set(signInId, { ...identity, phase: "ended", ended: step });
     this.tell(signInId, running, step, this.askUseOn.delete(signInId));
     const used = this.uses.get(signInId);
@@ -1594,6 +1601,7 @@ export class DeviceSignIns {
   }
 
   private tell(signInId: string, running: Running, step: SignInStep, askUseOn = false): void {
+    if (running.named) return void this.flows.step(signInId, step);
     const event: DeviceSignInEvent = {
       signInId,
       deviceId: running.deviceId,
@@ -1605,7 +1613,6 @@ export class DeviceSignIns {
       step,
     };
     this.options.emit("inf:devices:sign-in", event);
-    this.flows.step(signInId, step);
   }
 
   private reachSaid = "";

@@ -212,7 +212,12 @@ describe("a code to type on the provider's page", () => {
   it("asks where a Copilot account lives first, and refuses an address that is not one", () => {
     const phone = connect("github-copilot");
     expect(phone.step.choices.map((choice) => choice.id)).toEqual(["github", "enterprise"]);
-    phone.press("enterprise").happen({ type: "typed", value: "not an address" });
+    phone.press("enterprise");
+    expect(phone.step).toMatchObject({
+      title: "Connect GitHub Copilot",
+      field: { label: "GitHub Enterprise address" },
+    });
+    phone.happen({ type: "typed", value: "not an address" });
     expect(phone.step.problem).toContain("company.ghe.com");
     expect(phone.out.effects).toEqual([]);
     phone.happen({ type: "typed", value: "https://acme.ghe.com/" }).owner();
@@ -271,6 +276,32 @@ describe("a page, then a pasted code", () => {
     expect(phone.buttons()).toEqual(["go", "cancel"]);
   });
 
+  it("keeps an install the phone lost sight of as running, and asks after it on return", () => {
+    const phone = new Phone().happen({ type: "connect" });
+    phone.happen({ type: "sent", id: "missing", ok: true, value: ["claude"] });
+    phone.press("provider:anthropic-claude").press("install");
+    phone.facts = { ...phone.facts, reached: false };
+    phone.happen({ type: "sent", id: "install", ok: false, away: true });
+    expect(phone.step.problem).toBeUndefined();
+    expect(phone.step.lines[0]).toContain("harbor is out of reach.");
+    expect(phone.step.waiting).toBe("Installing…");
+    phone.facts = { ...phone.facts, reached: true };
+    phone.happen({ type: "reached" });
+    expect(phone.sent()).toContainEqual({ channel: "inf:auth:install-client", args: ["claude"] });
+    phone.happen({ type: "sent", id: "install", ok: true, value: true });
+    phone.happen({ type: "sent", id: "missing", ok: true, value: [] });
+    expect(phone.buttons()).toEqual(["go", "cancel"]);
+  });
+
+  it("says an install that failed there failed, and lets it run again", () => {
+    const phone = new Phone().happen({ type: "connect" });
+    phone.happen({ type: "sent", id: "missing", ok: true, value: ["claude"] });
+    phone.press("provider:anthropic-claude").press("install");
+    phone.happen({ type: "sent", id: "install", ok: true, value: false });
+    expect(phone.step.problem).toBeTruthy();
+    expect(phone.press("install").sent()).toHaveLength(1);
+  });
+
   it("says nobody is logged in to that Mac, and offers to check again or connect another", () => {
     const phone = connect("anthropic-claude").owner();
     phone.home({
@@ -320,6 +351,20 @@ describe("a typed key", () => {
     phone.happen({ type: "answered", promptId: "p1", ok: false, error: "That key was refused." });
     expect(phone.step.problem).toBe("That key was refused.");
     expect(phone.step.field?.answer?.promptId).toBe("p1");
+  });
+});
+
+describe("Amazon Bedrock's profile and region", () => {
+  it("says what each field is for once, as its label", () => {
+    const phone = connect("amazon-bedrock", {
+      providers: [offer("amazon-bedrock", "Amazon Bedrock", { tier: "key" })],
+    }).owner();
+    const message = "AWS region";
+    phone.home({
+      prompt: { promptId: "p1", providerId: "amazon-bedrock", kind: "text", message },
+    });
+    expect(phone.step.field).toMatchObject({ label: message, secret: false });
+    expect(phone.step.lines).toEqual([]);
   });
 });
 
@@ -406,6 +451,14 @@ describe("an account already there", () => {
     ]);
     const elsewhere = new Phone().happen({ type: "again", account: "acct-2@device-7" });
     expect(elsewhere.out.state).toMatchObject({ accountId: "acct-2", deviceId: "device-7" });
+  });
+
+  it("asks nothing for a custom connection's card, and names the computer to do it on", () => {
+    const custom = { ...ACCOUNT, providerId: "fm-custom-0123456789abcdef" };
+    const phone = new Phone({ accounts: [custom] }).happen({ type: "again", account: ACCOUNT.id });
+    expect(phone.out.effects.some((effect) => effect.do === "confirm")).toBe(false);
+    expect(phone.step.problem).toBe("Do this on harbor.");
+    expect(phone.buttons()).not.toContain("again");
   });
 
   it("renames, pauses and resumes without an ask", () => {

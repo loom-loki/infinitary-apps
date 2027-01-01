@@ -1,6 +1,10 @@
-import { NamedSignIns } from "@core/accounts/namedSignIns";
-import { SignInFlows } from "@core/accounts/signInFlows";
+import { computerPortOf } from "@core/computers/computers";
+import { DeviceSignIns } from "@core/devices/deviceSignIns";
+import { signInActionHandlers } from "@core/dispatcher/signInActions";
+import { SignInHost } from "@core/helper/signIns";
+import type { AuthInteractionBridge } from "@core/pi/piAuth";
 import type { AccountView } from "@shared/accounts";
+import { PROTOCOL_VERSION } from "@shared/ipc";
 import type { ProviderView } from "@shared/providers";
 import type { NamedSignInFlow } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
@@ -21,9 +25,15 @@ import {
  *
  * It runs every order of the events below, of any length, in which the owner
  * is asked at most ASKS times and types at most ASKS answers, on the code that
- * ships: the phones' own step (`signInPage`) and the home's registry
- * (`NamedSignIns`). Only the connection, the lock's answer and the provider's
- * login stand in. Orders that reach one same standing are followed once.
+ * ships: the phones' own step (`signInPage`), the home's way to the computer
+ * that signs in (`signInActionHandlers`, `ComputerPort`), and where the
+ * sign-in runs: the home's `NamedSignIns`, or `DeviceSignIns` and a work
+ * computer's `SignInHost`. Only the connections, the lock's answer and the
+ * account store stand in. Orders that reach one same standing are followed once.
+ *
+ * With both sign-ins on the home every move is tried; with one or both on a
+ * work computer, the moves that carry a request, a yes, a typed answer or a
+ * stop (`CARRIES`). Contact lost with the work computer part way is not tried.
  */
 /** Requests its owner is asked about in one order: two sign-ins, so one's answer could reach the other. */
 const ASKS = 2;
@@ -46,6 +56,9 @@ const ACCOUNT: AccountView = {
   connected: false,
   createdAt: 1,
 };
+/** The work computer, and what it last said it is signed in to. */
+const WORK = "work";
+const THERE = { providers: [CLAUDE], accounts: [ACCOUNT], quota: null };
 const FACTS: PhoneSignInFacts = {
   home: "harbor",
   now: 1,
@@ -54,7 +67,14 @@ const FACTS: PhoneSignInFacts = {
   reached: true,
   accounts: [ACCOUNT],
   providers: [CLAUDE],
-  devices: [],
+  devices: [
+    {
+      deviceId: WORK,
+      name: "mini",
+      onThisMac: false,
+      signIns: THERE,
+    } as unknown as PhoneSignInFacts["devices"][number],
+  ],
 };
 const HELD = new Set(["inf:accounts:add", "inf:accounts:sign-in", "inf:accounts:remove"]);
 
@@ -92,6 +112,21 @@ const MOVES: readonly Move[] = [
   "reached",
 ];
 
+/** What carries a request, a yes, a typed answer or a stop from the phone to the sign-in. */
+const CARRIES: readonly Move[] = [
+  "add",
+  "renew",
+  "cancel",
+  "yes",
+  "type",
+  "deliver",
+  "overtake",
+  "hear",
+];
+
+/** Where a phone's new sign-in runs, and where the account it renews is. */
+type Places = { add: "home" | typeof WORK; renew: "home" | typeof WORK };
+
 type Out =
   | { kind: "request"; id: string; channel: string; args: unknown[] }
   | { kind: "typed"; signInId: string; promptId: string; value: string };
@@ -109,13 +144,97 @@ class World {
   /** Each ask the lock got: what it was for, and whether its owner said yes. */
   private readonly asks = new Map<string, { request: string; yes: number; sent: number }>();
   private open: string[] = [];
-  private readonly flows = new SignInFlows((flow) => this.toPhone.push(flow));
-  private readonly named = new NamedSignIns(this.flows);
+  private readonly signIns: DeviceSignIns;
+  private readonly port: ReturnType<typeof computerPortOf>;
+  private readonly handlers: ReturnType<typeof signInActionHandlers>;
+  /** The sign-in whose start the home takes now: the account store is never told its name. */
+  private starting = "";
+  /** Sign-ins an account store still holds open. */
+  private readonly held = new Set<string>();
   private readonly cancelled = new Set<string>();
   /** The sign-in each typed value was typed for, read off the field on screen. */
   private readonly typedFor = new Map<string, string>();
   readonly reached = { sent: 0, took: 0, refusedLate: 0 };
   readonly broken: string[] = [];
+
+  constructor(private readonly places: Places) {
+    const host = new SignInHost({
+      accounts: {
+        vault: this.vault("acct-there"),
+        readAllowance: async () => {},
+      },
+      forges: {},
+      tell: async (channel: string, args: [never]) =>
+        channel === "inf:work:sign-in" ? this.signIns.step(WORK, ...args) : { ok: true },
+      log: () => {},
+    } as never);
+    this.signIns = new DeviceSignIns({
+      devices: () => [{ id: WORK, kind: "work", name: "mini", pairedAt: 1 }],
+      work: {
+        ask: (_device: string, channel: string, args: unknown) => host.answer(channel, args),
+        onWorkDevice: () => () => {},
+        inReach: () => true,
+        version: () => ({ contract: PROTOCOL_VERSION, takesWork: true, changes: [] }),
+      },
+      emit: (channel: string, payload: unknown) => {
+        if (channel === "inf:auth:flow") this.toPhone.push(payload as NamedSignInFlow);
+      },
+      broadcastEvent: () => {},
+    } as never);
+    this.signIns.changed(WORK, THERE as never);
+    this.port = computerPortOf(
+      {
+        vault: this.vault("acct-here"),
+        upkeep: {
+          slots: { reconcile: () => {} },
+          served: { refresh: () => {} },
+          emit: () => {},
+        },
+        firstRun: () => ({ reconcile: () => {} }),
+        now: () => 1,
+      } as never,
+      { signIns: this.signIns, copies: { copiesOn: () => ({}) } } as never,
+    );
+    this.handlers = signInActionHandlers(
+      {
+        computerPort: this.port,
+        deviceSignIns: this.signIns,
+        claudeSignInEnded: () => {},
+      } as never,
+      {} as never,
+    );
+  }
+
+  /** One computer's account store, whose provider asks for one code and takes any. */
+  private vault(added: string) {
+    const signIn = async (bridge: AuthInteractionBridge) => {
+      const signInId = this.starting;
+      this.held.add(signInId);
+      try {
+        const value = await bridge.prompt({
+          promptId: `ask-${signInId}`,
+          providerId: CLAUDE.id,
+          kind: "manual_code",
+          message: "Paste the code",
+        });
+        this.reached.took += 1;
+        if (this.typedFor.get(value) !== signInId)
+          this.broken.push("a sign-in took what was typed for another");
+        if (this.cancelled.has(signInId)) this.broken.push("a cancelled sign-in took an answer");
+      } finally {
+        this.held.delete(signInId);
+      }
+    };
+    return {
+      get: (id: string) => (id === ACCOUNT.id ? ACCOUNT : undefined),
+      views: async () => [ACCOUNT, { ...ACCOUNT, id: added }],
+      add: async (_provider: string, _type: string, bridge: AuthInteractionBridge) => {
+        await signIn(bridge);
+        return { ...ACCOUNT, id: added };
+      },
+      signIn: (_account: string, bridge: AuthInteractionBridge) => signIn(bridge),
+    };
+  }
 
   private happen(event: Omit<PhoneSignInEvent, "fresh"> & { fresh?: string }): void {
     this.names += 1;
@@ -166,10 +285,17 @@ class World {
     const button = (id: string) => step?.buttons.some((entry) => entry.id === id);
     switch (move) {
       case "add":
-        this.happen({ type: "connect", providerId: CLAUDE.id } as never);
+        this.happen({
+          type: "connect",
+          providerId: CLAUDE.id,
+          ...(this.places.add === WORK ? { deviceId: WORK } : {}),
+        } as never);
         break;
       case "renew":
-        this.happen({ type: "again", account: ACCOUNT.id } as never);
+        this.happen({
+          type: "again",
+          account: this.places.renew === WORK ? `${ACCOUNT.id}@${WORK}` : ACCOUNT.id,
+        } as never);
         break;
       case "remove":
         this.happen({ type: "manage", accountId: ACCOUNT.id } as never);
@@ -212,7 +338,7 @@ class World {
         // The home answers requests side by side, so a later one can be taken first.
         const [next] = this.toHome.splice(move === "overtake" ? 1 : 0, 1);
         if (!next) return false;
-        this.arrive(next, move === "lose");
+        await this.arrive(next, move === "lose");
         break;
       }
       case "hear":
@@ -232,10 +358,10 @@ class World {
   }
 
   /** The home takes one request. `lost`: it arrived, and its answer never came back. */
-  private arrive(out: Out, lost: boolean): void {
+  private async arrive(out: Out, lost: boolean): Promise<void> {
     let answer: { ok: boolean; value?: unknown; error?: string };
     try {
-      answer = { ok: true, value: this.home(out) };
+      answer = { ok: true, value: await this.home(out) };
     } catch (caught) {
       answer = { ok: false, error: String(caught) };
     }
@@ -245,10 +371,12 @@ class World {
     else this.happen({ type: "sent", id: out.id, ...back } as never);
   }
 
-  private home(out: Out): unknown {
+  private async home(out: Out): Promise<unknown> {
     if (out.kind === "typed") {
       try {
-        return this.named.answer(out.signInId, out.promptId, out.value);
+        const computer = this.port.forSignIn(out.signInId);
+        if (!computer) throw new Error("That sign-in is no longer running.");
+        return await computer.signIns.answer(out.promptId, out.value, {} as never, out.signInId);
       } catch (caught) {
         if (this.cancelled.has(out.signInId)) this.reached.refusedLate += 1;
         throw caught;
@@ -256,29 +384,16 @@ class World {
     }
     const { channel, args } = out;
     if (channel === "inf:accounts:add" || channel === "inf:accounts:sign-in") {
-      const { signInId } = args.at(-1) as { signInId: string };
-      return this.named.start(signInId, { providerId: CLAUDE.id }, (stoppable) =>
-        stoppable(async (bridge) => {
-          const value = await bridge.prompt({
-            promptId: `ask-${signInId}`,
-            providerId: CLAUDE.id,
-            kind: "manual_code",
-            message: "Paste the code",
-          });
-          this.reached.took += 1;
-          if (this.typedFor.get(value) !== signInId)
-            this.broken.push("a sign-in took what was typed for another");
-          if (this.cancelled.has(signInId)) this.broken.push("a cancelled sign-in took an answer");
-          return { id: "acct-2" };
-        }),
-      );
+      this.starting = (args.at(-1) as { signInId: string }).signInId;
+      const start = this.handlers[channel] as (...given: unknown[]) => unknown;
+      return start(...args);
     }
     if (channel === "inf:auth:cancel") {
-      this.cancelled.add(args[0] as string);
-      return this.named.cancel(args[0] as string);
+      const signInId = args[0] as string;
+      this.cancelled.add(signInId);
+      return this.port.forSignIn(signInId)?.signIns.cancel({} as never, signInId) ?? { ok: true };
     }
-    if (channel === "inf:auth:flow") return this.flows.view(args[0] as string);
-    if (channel === "inf:auth:missing-clients") return [];
+    if (channel === "inf:auth:flow") return this.signIns.flows.view(args[0] as string);
     return { ok: true };
   }
 
@@ -292,7 +407,8 @@ class World {
       this.open.map((id) => this.asks.get(id)),
       [...this.typedFor],
       [...this.cancelled],
-      [...this.asks.keys()].map((id) => this.flows.view(id)),
+      [...this.asks.keys()].map((id) => this.signIns.flows.view(id)),
+      [...this.held],
     ]);
     const known = new Map<string, string>();
     return whole.replace(/\bn\d+\b/g, (name) => {
@@ -302,43 +418,65 @@ class World {
   }
 }
 
-async function follow(path: readonly Move[]): Promise<{ world: World; went: boolean }> {
-  const world = new World();
+async function follow(
+  places: Places,
+  path: readonly Move[],
+): Promise<{ world: World; went: boolean }> {
+  const world = new World(places);
   let went = true;
   for (const move of path) went = await world.move(move);
   return { world, went };
 }
 
-describe("a phone's sign-ins, in every order of events", () => {
-  it("keeps both rules in every order, until no order reaches anything new", async () => {
-    const seen = new Set<string>();
-    let front: Move[][] = [[]];
-    const total = { orders: 0, sent: 0, took: 0, refusedLate: 0 };
-    while (front.length > 0) {
-      const next: Move[][] = [];
-      const paths = front.flatMap((path) => MOVES.map((move) => [...path, move]));
-      for (let at = 0; at < paths.length; at += 200) {
-        const ran = await Promise.all(
-          paths.slice(at, at + 200).map(async (path) => ({ path, ...(await follow(path)) })),
-        );
-        for (const { path, world, went } of ran) {
-          if (!went) continue;
-          total.orders += 1;
-          expect(world.broken, path.join(" > ")).toEqual([]);
-          total.sent += world.reached.sent;
-          total.took += world.reached.took;
-          total.refusedLate += world.reached.refusedLate;
-          const standing = world.standing();
-          if (seen.has(standing)) continue;
-          seen.add(standing);
-          next.push(path);
-        }
+/** Follows every order of `moves` until none reaches anything new. */
+async function everyOrder(places: Places, moves: readonly Move[]): Promise<void> {
+  const seen = new Set<string>();
+  let front: Move[][] = [[]];
+  const total = { orders: 0, sent: 0, took: 0, refusedLate: 0 };
+  while (front.length > 0) {
+    const next: Move[][] = [];
+    const paths = front.flatMap((path) => moves.map((move) => [...path, move]));
+    for (let at = 0; at < paths.length; at += 200) {
+      const ran = await Promise.all(
+        paths.slice(at, at + 200).map(async (path) => ({ path, ...(await follow(places, path)) })),
+      );
+      for (const { path, world, went } of ran) {
+        if (!went) continue;
+        total.orders += 1;
+        expect(world.broken, path.join(" > ")).toEqual([]);
+        total.sent += world.reached.sent;
+        total.took += world.reached.took;
+        total.refusedLate += world.reached.refusedLate;
+        const standing = world.standing();
+        if (seen.has(standing)) continue;
+        seen.add(standing);
+        next.push(path);
       }
-      front = next;
     }
-    // The orders reach what the rules are about, so a pass is not an empty one.
-    expect(total.sent).toBeGreaterThan(0);
-    expect(total.took).toBeGreaterThan(0);
-    expect(total.refusedLate).toBeGreaterThan(0);
-  }, 240_000);
+    front = next;
+  }
+  // The orders reach what the rules are about, so a pass is not an empty one.
+  expect(total.sent).toBeGreaterThan(0);
+  expect(total.took).toBeGreaterThan(0);
+  expect(total.refusedLate).toBeGreaterThan(0);
+}
+
+describe("a phone's sign-ins, in every order of events", () => {
+  it(
+    "keeps both rules with both sign-ins on the home",
+    () => everyOrder({ add: "home", renew: "home" }, MOVES),
+    240_000,
+  );
+
+  it(
+    "keeps both rules with one sign-in on a work computer and one on the home",
+    () => everyOrder({ add: WORK, renew: "home" }, CARRIES),
+    240_000,
+  );
+
+  it(
+    "keeps both rules with both sign-ins on one work computer",
+    () => everyOrder({ add: WORK, renew: WORK }, CARRIES),
+    240_000,
+  );
 });

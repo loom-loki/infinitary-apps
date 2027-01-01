@@ -24,6 +24,7 @@ import {
 } from "../accounts/accountBackend";
 import type { CredentialHealth, RenewalOutcome } from "../accounts/credentialHealth";
 import { hostEnv } from "../hostEnv";
+import { hostPlatform } from "../platform";
 import { AcpConnection, AcpTimeout, isRecord } from "./acpConnection";
 import {
   isOfferedAntigravityModel,

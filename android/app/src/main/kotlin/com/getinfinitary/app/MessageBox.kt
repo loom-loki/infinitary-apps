@@ -205,9 +205,9 @@ fun MessageBox(
     var reportingReply by rememberSaveable { mutableStateOf(false) }
     val hides = focused && WindowInsets.isImeVisible
     val onCall by session.call.shown.collectAsState()
-    // Call stands where Send does while there is nothing to send.
     // With no subscription to answer with, the box takes nothing and says what comes first, as the computer's does.
     val connectFirst = connectHome(session)?.box
+    // Call stands where Send does while there is nothing to send.
     val callInSendsPlace = connectFirst == null && offersCall(session) && !onCall.onAnywhere && text.isBlank() && photos.isEmpty() && !loading
 
     val rounds by session.stripRounds.collectAsState()

@@ -437,6 +437,15 @@ const recording = {
     const sha256 = Object.fromEntries(files.map((name) => [name, createHash("sha256").update(readFileSync(join(store, name))).digest("hex")]));
     return { copies: names.toSorted(), sha256 };
   },
+  filesHolding: async (words: readonly string[]) => {
+    if (!simulator) throw new Error("No owned simulator exists");
+    const container = resolve((await run("xcrun", ["simctl", "get_app_container", simulator, phoneBundle, "data"])).trim());
+    if (!container.split("/").includes(simulator)) throw new Error("The app container is not on this run's simulator");
+    const files = readdirSync(container, { recursive: true, encoding: "utf8" }).filter((name) => statSync(join(container, name), { throwIfNoEntry: false })?.isFile());
+    // The app that runs meanwhile may take a file away between the listing and the read.
+    const holds = (name: string) => existsSync(join(container, name)) && words.some((word) => readFileSync(join(container, name)).includes(word));
+    return files.filter(holds).toSorted();
+  },
   start: async (name = "reconnect") => {
     if (!demo.enabled || recorder || !simulator) return;
     if (!["reconnect", "reopen", "talk", "composer", "character", "conversation", "native-scene-pan", "native-scene-keyboard", "native-orbit-gap", "card-form", "card-paging", "card-reply", "card-picture", "card-recording", "review-recovery"].includes(name)) throw new Error("Unknown phone recording");

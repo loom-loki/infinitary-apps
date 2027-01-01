@@ -240,7 +240,9 @@ function turn(
     case "reached": {
       for (const id of state.cancels) cancel(id, effects);
       if (state.at === "flow" && state.signInId) read(state.signInId, effects);
-      if (state.at === "install") lookForClients(state, effects);
+      // Asked again, the computer joins the install that runs there or says how it stands.
+      if (state.installing) install(state, effects);
+      else if (state.at === "install") lookForClients(state, effects);
       if (state.at !== "closed") effects.push({ do: "refresh" });
       return state;
     }
@@ -291,7 +293,7 @@ function press(
       return clear;
     case "install":
       if (state.installing) return state;
-      send("install", "inf:auth:install-client", ["claude", ...on(state)], effects);
+      install(state, effects);
       return { ...clear, installing: true };
     case "open": {
       if (state.at === "flow" && flow?.link) effects.push({ do: "open", url: flow.link });
@@ -447,6 +449,12 @@ function again(
   const account = accountOf(state, facts);
   if (!account || !canStart(facts)) return state;
   const chosen = { ...state, providerId: account.providerId };
+  // A custom connection signs in to nothing: its address and key are changed at a computer.
+  if (!catalogEntry(account.providerId))
+    return {
+      ...state,
+      ...problem(m.settingsPhoneConnectDoThere({ computer: placeOf(state, facts) })),
+    };
   const found = provider(chosen, facts);
   if (found && account.providerId === CLAUDE_PROVIDER_ID && lacksClaude(chosen, found))
     return { ...chosen, at: "install" };
@@ -533,6 +541,8 @@ function sent(
     return { ...state, lacks: event.value as SetupClient[] };
   }
   if (id === "install") {
+    // The install goes on there; `reached` asks after it.
+    if (event.away || !state.installing) return state;
     lookForClients(state, effects);
     effects.push({ do: "refresh" });
     const next = without(state, "installing");
@@ -635,6 +645,10 @@ function pick(
   if (!promptId) return state;
   send(`pick:${promptId}`, "inf:auth:prompt-reply", [promptId, option, flow.signInId], effects);
   return { ...state, sending: promptId };
+}
+
+function install(state: PhoneSignInState, effects: PhoneSignInEffect[]): void {
+  send("install", "inf:auth:install-client", ["claude", ...on(state)], effects);
 }
 
 function lookForClients(state: PhoneSignInState, effects: PhoneSignInEffect[]): void {
@@ -859,7 +873,11 @@ function body(state: PhoneSignInState, facts: PhoneSignInFacts): PhoneSignInStep
     case "install":
       return {
         ...base("install", m.accountsInstallClaude()),
-        lines: [m.settingsPhoneConnectInstallClaude({ computer })],
+        lines: [
+          facts.reached
+            ? m.settingsPhoneConnectInstallClaude({ computer })
+            : m.settingsPhoneConnectOutOfReach({ computer: facts.home }),
+        ],
         buttons: [
           primary("install", m.accountsInstallClaude(), state.installing === true),
           cancelButton,
@@ -877,7 +895,7 @@ function body(state: PhoneSignInState, facts: PhoneSignInFacts): PhoneSignInStep
             buttons: [cancelButton],
           }
         : {
-            ...base("copilot-address", m.settingsPhoneConnectCopilotAddress()),
+            ...base("copilot-address", title),
             field: {
               label: m.settingsPhoneConnectCopilotAddress(),
               placeholder: "company.ghe.com", // i18n-exempt: an example address
@@ -992,7 +1010,8 @@ function flowStep(
             : []),
         ]
       : [
-          hereAs(prompt.message, computer),
+          // A field that hides nothing says the prompt as its own label.
+          ...(secret ? [hereAs(prompt.message, computer)] : []),
           ...(secret && site ? [m.accountsConnectKeyWhere({ site, provider: name })] : []),
         ];
     return {

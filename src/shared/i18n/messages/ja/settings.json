@@ -1991,6 +1991,7 @@
   "settingsPhoneConnectCopilotBadAddress": "これは GitHub Enterprise のアドレスではありません。company.ghe.com のような形です。",
   "settingsPhoneConnectCopilotGetCode": "コードを取得",
   "settingsPhoneConnectCopilotWhere": "Copilot アカウントはどこにありますか？",
+  "settingsPhoneConnectDoThere": "{computer} で操作してください。",
   "settingsPhoneConnectGone": "そのアカウントはもう {computer} にありません。",
   "settingsPhoneConnectInstallClaude": "Claude にサインインする前に、{computer} に Claude Code が必要です。{computer} は今すぐ Anthropic からインストールできます。",
   "settingsPhoneConnectKeeps": "サインインは {computer} で完了し、そこに保管されます。このスマートフォンには何も残りません。",

@@ -2390,10 +2390,14 @@ the step says so.
 A code that ran out offers a new one, a refusal shows the provider's own words, and a computer that restarted meanwhile says to start again.
 On a Mac nobody is logged in to, Claude's step says why Claude cannot sign in there and offers Check again or another subscription (`docs/claude-client.md`, "A Mac nobody is logged in to").
 A computer from before the change is named as the one to update, and an older phone gets the pages it had.
-Custom API connections stay on the computer.
+Custom API connections stay on the computer, and a card's Sign in for one names that computer as the place to do it.
+An install that outlasts the connection is asked for again once the computer is back in reach, and is never called failed for that.
 
 `src/renderer/src/settings/phoneSignIn.test.ts` owns the steps,
-`tests/phone-sign-in-rules.bounded.test.ts` runs both rules through every order of events up to its bound on the real script and the real `NamedSignIns`,
+`tests/phone-sign-in-rules.bounded.test.ts` runs both rules through every order of events up to its bound on the real script and the home's real sign-in code,
+for accounts on the home and on a computer that runs work,
+`tests/phone-sign-in-providers.test.ts` takes the script through each provider against a real home,
+`PhoneSubscriptionsTests` holds what the app adds to the script,
 and the subscriptions part of the phone check drives the app against stand-in providers (`tests/helpers/phoneSignIns.ts`);
 no check signs in to a real provider.
 

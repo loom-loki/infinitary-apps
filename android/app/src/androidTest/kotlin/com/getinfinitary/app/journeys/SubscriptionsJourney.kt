@@ -165,6 +165,10 @@ class SubscriptionsJourney : SecretsJourney() {
         enter("invented-phone-key")
         connected()
         press("done")
+        for (typed in listOf("phone-claude-code#state", "invented-phone-key")) {
+            assertEquals("The phone saves nothing typed into a sign-in", "", device.executeShellCommand("run-as $PACKAGE grep -rlF $typed .").trim())
+        }
+        assertTrue("The app's own files were read", device.executeShellCommand("run-as $PACKAGE ls").contains("files"))
         assertEquals(listOf(CODEX, CLAUDE, OPENROUTER), providers())
     }
 

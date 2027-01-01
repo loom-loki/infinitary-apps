@@ -312,10 +312,10 @@ try {
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${crewGroupingNoneChange}.md`))) throw new Error(`No contract change ${crewGroupingNoneChange}`);
   const automationSeveralTimesChange = "automation-several-times";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${automationSeveralTimesChange}.md`))) throw new Error(`No contract change ${automationSeveralTimesChange}`);
-  // The phone names a rule's id beside its schedule in a preview only to a home that lists it.
   // The phone names each sign-in it starts, and hears and answers only that one, once its home lists this change.
   const namedSignInsChange = "named-sign-ins";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${namedSignInsChange}.md`))) throw new Error(`No contract change ${namedSignInsChange}`);
+  // The phone names a rule's id beside its schedule in a preview only to a home that lists it.
   const automationPreviewRuleChange = "automation-preview-rule";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${automationPreviewRuleChange}.md`))) throw new Error(`No contract change ${automationPreviewRuleChange}`);
   // The phone finds shared runbooks and panels, and adds one, only through a home that lists the first; it reads what the

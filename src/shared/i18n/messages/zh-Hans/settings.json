@@ -1991,6 +1991,7 @@
   "settingsPhoneConnectCopilotBadAddress": "这不是 GitHub Enterprise 地址。它的格式类似 company.ghe.com。",
   "settingsPhoneConnectCopilotGetCode": "获取代码",
   "settingsPhoneConnectCopilotWhere": "你的 Copilot 账户在哪里？",
+  "settingsPhoneConnectDoThere": "请在 {computer} 上操作。",
   "settingsPhoneConnectGone": "那个账户已不在 {computer} 上。",
   "settingsPhoneConnectInstallClaude": "在你登录 Claude 之前，{computer} 需要先有 Claude Code。{computer} 现在就可以从 Anthropic 安装它。",
   "settingsPhoneConnectKeeps": "{computer} 会完成登录并保留它。这部手机不保留任何内容。",

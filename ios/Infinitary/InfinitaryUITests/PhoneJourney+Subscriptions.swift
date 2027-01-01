@@ -148,6 +148,8 @@ extension PhoneJourney {
         enterStep("invented-phone-key", secret: true)
         settingsShows(signInPart("sign-in-title"), "is connected on Test Mac mini.")
         pressStep("done")
+        let saved = try await home("phone-files-typed")
+        XCTAssertEqual(saved["files"] as? [String], [], "The phone saves nothing typed into a sign-in")
         let accounts = try await signIns().accounts
         XCTAssertEqual(accounts.map { $0["providerId"] as? String }, ["openai-codex", "anthropic-claude", "openrouter"])
     }

@@ -1651,8 +1651,7 @@ export class FirstmateSeat {
     if (turnFailureReason(message, true, summaryRefused) === "sign_in") {
       const account = this.seatAccount();
       const access = account ? this.options.flagship?.accessOf(account) : undefined;
-      const from = this.currentProviderId();
-      const flagshipMove = from ? this.options.flagship?.otherProviderOption(from) : undefined;
+      const flagshipMove = this.options.flagship?.otherThanLapsed(this.currentProviderId());
       this.options.supervisor.cards.hostCards.addAuthDecisionCard(
         FIRSTMATE_SIGN_IN_CARD_ID,
         "firstmate",

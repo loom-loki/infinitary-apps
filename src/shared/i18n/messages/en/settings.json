@@ -2031,6 +2031,7 @@
   "settingsPhoneConnectCopilotBadAddress": "That is not a GitHub Enterprise address. It looks like company.ghe.com.",
   "settingsPhoneConnectCopilotGetCode": "Get a code",
   "settingsPhoneConnectCopilotWhere": "Where is your Copilot account?",
+  "settingsPhoneConnectDoThere": "Do this on {computer}.",
   "settingsPhoneConnectGone": "That account is no longer on {computer}.",
   "settingsPhoneConnectInstallClaude": "{computer} needs Claude Code before you can sign in to Claude. {computer} can install it from Anthropic now.",
   "settingsPhoneConnectKeeps": "{computer} finishes the sign-in and keeps it. This phone keeps nothing.",

@@ -2111,6 +2111,7 @@
   "settingsPhoneConnectCopilotBadAddress": "To není adresa GitHub Enterprise. Vypadá například takto: company.ghe.com.",
   "settingsPhoneConnectCopilotGetCode": "Získat kód",
   "settingsPhoneConnectCopilotWhere": "Kde máte účet Copilot?",
+  "settingsPhoneConnectDoThere": "Udělejte to na počítači {computer}.",
   "settingsPhoneConnectGone": "Ten účet už na počítači {computer} není.",
   "settingsPhoneConnectInstallClaude": "Než se přihlásíte ke službě Claude, potřebuje počítač {computer} Claude Code. Může ho teď nainstalovat od Anthropicu.",
   "settingsPhoneConnectKeeps": "Přihlášení dokončí a uchová počítač {computer}. Tento telefon si nenechá nic.",
