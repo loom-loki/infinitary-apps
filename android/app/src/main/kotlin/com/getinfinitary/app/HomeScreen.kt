@@ -1699,8 +1699,8 @@ internal fun CardChoices(
         for (action in actions.sortedBy { if (it["variant"].text == "ghost") 0 else if (it["default"].flag) 2 else 1 }) {
             val default = action["default"].flag
             val label = card.label(action) ?: PhoneMessages.`phoneCardsChooseFallback`()
+            val id = action["id"].text.orEmpty()
             if (review != null && !card.isPast && PhoneReviewModels.offers(action)) {
-                val id = action["id"].text.orEmpty()
                 ReviewModelButton(
                     id, label, review, review.pick(action),
                     primary = default, danger = action["danger"].flag, muted = quiet || (default && waits),
@@ -1709,7 +1709,6 @@ internal fun CardChoices(
                 continue
             }
             if (allow != null && action["id"] == allow.menu.drawn["id"]) {
-                val id = action["id"].text
                 AllowButton(
                     label, allow, tag = "card-action-$id", muted = quiet || waits,
                     enabled = enabled && id !in waiting, armed = armed != null && id == armed,
