@@ -46,7 +46,7 @@ describe("an address in the phone's settings script", () => {
       input: string,
     ) => string;
     const facts = {
-      ...{ home: "harbor", now: 1_000, takes: true, canChange: true, reached: true },
+      ...{ home: "harbor", takes: true, canChange: true, reached: true },
       ...{ accounts: [], devices: [] },
       providers: [
         ["openai-codex", "Codex"],

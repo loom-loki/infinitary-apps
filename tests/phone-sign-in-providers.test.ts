@@ -66,7 +66,6 @@ class Phone {
       event: { ...event, fresh: randomUUID() } as PhoneSignInEvent,
       facts: {
         home: HOME,
-        now: Date.now(),
         takes: true,
         canChange: true,
         reached: true,

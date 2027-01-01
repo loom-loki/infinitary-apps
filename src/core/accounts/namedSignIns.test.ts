@@ -119,4 +119,23 @@ describe("a sign-in a view named", () => {
     expect(flows.view("two")?.ended).toMatchObject({ outcome: "failed", stop: "no-login-session" });
     expect(flows.view("two")?.ended?.error).toContain("Nobody is logged in to that Mac");
   });
+
+  it("says by its own clock that the code ran out, and not when it failed before that", async () => {
+    const { flows, named } = world();
+    const failing =
+      (expiresAt: number): Parameters<NamedSignIns["start"]>[2] =>
+      (stoppable) =>
+        stoppable(async (bridge) => {
+          bridge.notify({
+            ...{ providerId: "xai", kind: "device_code", message: "Enter the code" },
+            ...{ userCode: "WXYZ", expiresAt },
+          });
+          throw new Error("Device flow timed out");
+        });
+    named.start("late", { providerId: "xai" }, failing(Date.now() - 1));
+    named.start("early", { providerId: "xai" }, failing(Date.now() + 60_000));
+    await settled();
+    expect(flows.view("late")?.ended?.stop).toBe("code-expired");
+    expect(flows.view("early")?.ended?.stop).toBeUndefined();
+  });
 });

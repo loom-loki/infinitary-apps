@@ -48,13 +48,15 @@ export class SignInFlows {
           : {}),
       });
     const { prompt: _prompt, ...rest } = next;
+    const ranOut = flow.code?.expiresAt !== undefined && Date.now() >= flow.code.expiresAt;
+    const why = stop ?? (step.outcome === "failed" && ranOut ? "code-expired" : undefined);
     this.put({
       ...rest,
       ended: {
         outcome: step.outcome === "signs-in-there" ? "failed" : step.outcome,
         ...(step.accountId ? { accountId: step.accountId } : {}),
         ...(step.error ? { error: step.error } : {}),
-        ...(stop ? { stop } : {}),
+        ...(why ? { stop: why } : {}),
       },
     });
   }

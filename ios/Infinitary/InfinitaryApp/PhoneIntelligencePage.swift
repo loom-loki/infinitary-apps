@@ -50,7 +50,8 @@ struct PhoneIntelligenceView: View {
     }
 
     var body: some View {
-        PhoneStopsPage(stops: stops, back: back) { ring in
+        // The steps' sheet over this page has fields of its own, which keep the keys while it is up.
+        PhoneStopsPage(stops: stops, active: subscriptions?.step == nil, back: back) { ring in
             HStack(alignment: .firstTextBaseline) {
                 Text(page.summary).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                     .accessibilityIdentifier("intelligence-summary")

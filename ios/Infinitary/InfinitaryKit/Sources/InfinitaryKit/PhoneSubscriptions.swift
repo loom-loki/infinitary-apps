@@ -189,7 +189,7 @@ public struct PhoneSignInHome: Decodable, Sendable, Equatable {
 
     private var facts: PhoneJSON {
         .object([
-            "home": .string(session.mac.name), "now": .number(Date().timeIntervalSince1970 * 1000),
+            "home": .string(session.mac.name),
             "takes": .bool(session.homeNamesSignIns || session.contact != "in-reach"),
             "canChange": .bool(session.canChange || session.contact != "in-reach"),
             "reached": .bool(session.contact == "in-reach"),

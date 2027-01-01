@@ -803,8 +803,12 @@ export const namedSignInFlowSchema = z.object({
       outcome: z.enum(["signed-in", "failed", "cancelled"]),
       accountId: z.string().optional(),
       error: z.string().optional(),
-      /** Nobody is logged in to that Mac, so Claude has nowhere to keep a login. */
-      stop: z.enum(["no-login-session"]).optional().catch(undefined),
+      /**
+       * `no-login-session`: nobody is logged in to that Mac, so Claude has
+       * nowhere to keep a login. `code-expired`: the code ran out, by the
+       * home's clock, since the asking view's can run behind it.
+       */
+      stop: z.enum(["no-login-session", "code-expired"]).optional().catch(undefined),
     })
     .optional(),
 });

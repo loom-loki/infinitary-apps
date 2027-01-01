@@ -54,7 +54,7 @@ class PhoneSubscriptionsTest {
             events += event
             PhoneJson.write(says[event["type"].text] ?: out())
         }
-        val subscriptions = PhoneSubscriptions(home, script, test.backgroundScope, { reasons += it; answers[reasons.size - 1] }, { copied += it }, { 1 })
+        val subscriptions = PhoneSubscriptions(home, script, test.backgroundScope, { reasons += it; answers[reasons.size - 1] }, { copied += it })
         fun event(type: String) = events.last { it["type"].text == type }
     }
 

@@ -24,7 +24,6 @@ import {
   signInPlace,
   wordedPlace,
 } from "@shared/signIns";
-import { codeRanOut } from "../accounts/signInFlow";
 
 /**
  * Connecting, renewing and managing subscriptions from a phone (docs/ios.md,
@@ -44,7 +43,6 @@ import { codeRanOut } from "../accounts/signInFlow";
 
 export type PhoneSignInFacts = {
   home: string;
-  now: number;
   /** The home lists `named-sign-ins`. */
   takes: boolean;
   /** This phone may change things on the home. */
@@ -921,7 +919,7 @@ function body(state: PhoneSignInState, facts: PhoneSignInFacts): PhoneSignInStep
       return flowStep(state, facts, { base, plain, primary, cancelButton, computer, name });
     case "ended": {
       const flow = state.flow;
-      const expired = flow?.ended?.outcome === "failed" && ranOut(flow, facts.now);
+      const expired = flow?.ended?.stop === "code-expired";
       const said =
         state.problem ??
         (expired
@@ -1151,13 +1149,6 @@ function accountStep(
     ],
     foot: m.settingsPhoneConnectStay({ computer }),
   };
-}
-
-function ranOut(flow: NamedSignInFlow, now: number): boolean {
-  return (
-    codeRanOut(flow.notice, now) ||
-    (flow.code?.expiresAt !== undefined && now >= flow.code.expiresAt)
-  );
 }
 
 function hostOf(url: string | undefined): string | undefined {

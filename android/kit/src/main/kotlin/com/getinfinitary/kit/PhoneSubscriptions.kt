@@ -109,7 +109,6 @@ class PhoneSubscriptions(
     /** The owner's own check on this phone, asked with what it is for. */
     private val gate: suspend (reason: String) -> PhoneBrowserGate.Answer,
     private val copy: (String) -> Unit,
-    private val now: () -> Long = System::currentTimeMillis,
 ) {
     /** Which screen shows the steps, so one sheet is up at a time. */
     enum class Place { Home, Settings }
@@ -242,7 +241,7 @@ class PhoneSubscriptions(
     }
 
     private fun facts(): JsonElement = PhoneJson.obj(
-        "home" to JsonPrimitive(home.name), "now" to JsonPrimitive(now()),
+        "home" to JsonPrimitive(home.name),
         "takes" to JsonPrimitive(home.namesSignIns || !home.inReach),
         "canChange" to JsonPrimitive(home.canChange || !home.inReach),
         "reached" to JsonPrimitive(home.inReach),

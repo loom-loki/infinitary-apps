@@ -264,8 +264,7 @@ class SubscriptionsJourney : SecretsJourney() {
     private fun connected() = says("sign-in-title", "is connected on Test Mac mini.", 40_000)
 
     private fun press(id: String) {
-        scrolledTo(By.res("sign-in-$id"), id)
-        waitUntilEnabled(By.res("sign-in-$id"), id)
+        eventually("$id never took a press", 20_000) { scrolledTo(By.res("sign-in-$id"), id).isEnabled }
         scrolledTo(By.res("sign-in-$id"), id).tapWhenStill()
     }
 

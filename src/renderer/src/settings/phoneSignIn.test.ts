@@ -57,7 +57,6 @@ type Said = PhoneSignInEvent extends infer E
 class Phone {
   facts: PhoneSignInFacts = {
     home: "harbor",
-    now: 1_000,
     takes: true,
     canChange: true,
     reached: true,
@@ -229,10 +228,14 @@ describe("a code to type on the provider's page", () => {
 
   it("offers a new code once the last one ran out", () => {
     const phone = connect("xai").owner();
-    phone.home({ link: "https://accounts.x.ai/device", code: { userCode: "AB", expiresAt: 900 } });
     phone.home({
-      code: { userCode: "AB", expiresAt: 900 },
-      ended: { outcome: "failed", error: "timed out" },
+      link: "https://accounts.x.ai/device",
+      code: { userCode: "AB", expiresAt: 9_000 },
+    });
+    // The phone's clock runs behind the home's, which alone says the code ran out.
+    phone.home({
+      code: { userCode: "AB", expiresAt: 9_000 },
+      ended: { outcome: "failed", error: "timed out", stop: "code-expired" },
     });
     expect(phone.step.problem).toContain("expired");
     phone.press("retry");

@@ -63,7 +63,6 @@ const WORK = "work";
 const THERE = { providers: [CLAUDE], accounts: [ACCOUNT], quota: null };
 const FACTS: PhoneSignInFacts = {
   home: "harbor",
-  now: 1,
   takes: true,
   canChange: true,
   reached: true,
