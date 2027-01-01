@@ -204,7 +204,6 @@ describe("the keyring password from a phone", () => {
     expect(JSON.stringify(f.raised)).not.toContain("chosen-password");
   });
 
-  // This and the next one once read as a keyring not answering.
   it("tells the phone to read again when a waiting ask is asked again after the keyring locked", async () => {
     const f = fixture();
     await f.keepOne();
@@ -222,6 +221,7 @@ describe("the keyring password from a phone", () => {
     expect((await f.read()).store).toMatchObject({ state: "locked", takesPassword: true });
   });
 
+  // This and the next one once read as a keyring not answering.
   it("asks the phone nothing while Secrets is started over", async () => {
     const f = fixture();
     await f.keepOne();
