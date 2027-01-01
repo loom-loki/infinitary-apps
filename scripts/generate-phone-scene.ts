@@ -850,7 +850,7 @@ try {
       row(2907, "Mend the harbour nets", { startPolicy: "on-request", foundOn: "INF-2901", filingNew: true }),
       row(2908, "Paint the jetty", { startPolicy: "on-request", startNotice: { reason: "No crewmate could start" },
         queueWait: { line: "Could not start. No crewmate could start\u2003since Nov 6, 8:10 AM", since: now - 50 * min } }),
-      row(2932, "Coil the mooring lines", { ...started(8), ...running, savedAsk: { line: "Closing\u2003since Nov 6, 8:58 AM", since: now - 2 * min } }),
+      row(2934, "Coil the mooring lines", { ...started(8), ...running, savedAsk: { line: "Closing\u2003since Nov 6, 8:58 AM", since: now - 2 * min } }),
       row(2909, "Clear the slipway", { startPolicy: "on-request", ...flags(false, true), pinnedAt: now - 40 * min }),
       // Only its short name holds "harbour", so a search finds the words a row shows.
       row(2910, "Dredge the channel", { shortTitle: "Harbour channel", startPolicy: "on-request", priority: 0, ...flags(true, false) }),
