@@ -1,0 +1,175 @@
+import { RUNS_ON_THIS_MAC } from "@shared/repos";
+import { describe, expect, it } from "vitest";
+import {
+  setup as batchedProject,
+  failed,
+  passed,
+  REPO,
+} from "../../../tests/helpers/batchesHarness";
+import { freshDatabase } from "../../../tests/helpers/database";
+import { deferred } from "../../../tests/helpers/deferred";
+import { heldTools } from "../../../tests/helpers/fakeSession";
+import { fakeClockEachTest, setup, tick } from "../../../tests/helpers/firstmateHarness";
+import { LEFTOVER_LOOK_MS } from "../batches/leftovers";
+import type { CrewMachines } from "../placed/crewMachines";
+
+fakeClockEachTest();
+
+// The captain's words: "you took some really long turns. were there some
+// blocking operations? we should try to make all operations for first mate
+// non-blocking to avoid stuck like that". A move and a held batch's answer
+// each answer while what they wait on has not, on the first mate's own tools,
+// record and inbox; only the other computer and the project's host stand in.
+
+const MINI = "mini-device";
+const ASKED = "do it";
+
+/** The app with a started task and a Mac mini that says what it serves only when the test lets it. */
+async function asked(options: Parameters<typeof setup>[0] = {}) {
+  const f = setup({ silent: true, ...options });
+  await f.agent.converse(ASKED);
+  const run = async (name: string, params: Record<string, unknown>) => {
+    const tool = heldTools(f.specs[0]).find((each) => each.name === name);
+    if (!tool) throw new Error(`Missing ${name}`);
+    return (await tool.run(params)).text;
+  };
+  const endTurn = async () => {
+    f.session.emitTurnEnd("Noted.");
+    f.session.resolveNextPrompt();
+    await tick();
+    await tick();
+  };
+  /** Each turn that told the first mate how a saved ask ended. */
+  const told = () =>
+    f.session.prompts.filter((each) => each.includes("The answer you were told to wait for"));
+  return { ...f, run, endTurn, told };
+}
+
+async function withTask() {
+  const served = deferred<unknown>();
+  const machines = {
+    computers: () => [MINI],
+    nameOf: () => "Mac mini",
+    placeOf: () => ({ where: "on Mac mini", name: "Mac mini" }),
+    ready: () => true,
+    takesMoves: () => true,
+    takesNewWork: () => true,
+    moveIn: async () => {},
+    served: () => served.promise,
+  } as unknown as CrewMachines;
+  const f = await asked({
+    machines,
+    seedTasks: [
+      {
+        id: "export",
+        title: "Add a CSV export",
+        status: "running",
+        model: { provider: "anthropic-claude", id: "claude-opus-5" },
+        branch: "fm/task-export",
+        worktreeDir: "/work/export",
+        sessionFile: "/sessions/export.jsonl",
+      },
+    ],
+  });
+  return { ...f, served };
+}
+
+describe("a move of a started task", () => {
+  it("answers while the other computer does not, and is made once it does", async () => {
+    const f = await withTask();
+    const text = await f.run("move_task", { task_id: "export", computer: MINI });
+    expect(text).toContain("Saved, and carried out behind this answer");
+    expect(text).toContain("is starting its move since");
+    expect(f.tasks.get("export")?.shape?.computer_move).toBeUndefined();
+    await f.endTurn();
+
+    f.served.resolve({ accounts: { has: () => true }, modelAccounts: { has: () => true } });
+    await tick();
+    expect(f.tasks.get("export")?.shape?.computer_move).toMatchObject({ to: MINI });
+    expect(f.settings.getFirstmateSavedAsks()).toEqual([]);
+    expect(f.told()).toEqual([]);
+  });
+
+  it("is refused in place, saving nothing, when the record alone refuses it", async () => {
+    const f = await withTask();
+    const text = await f.run("move_task", { task_id: "export", computer: RUNS_ON_THIS_MAC });
+    expect(text).toContain("already");
+    expect(f.settings.getFirstmateSavedAsks()).toEqual([]);
+  });
+
+  it("is told once, with why on the task, when only the other computer could refuse it", async () => {
+    const f = await withTask();
+    await f.run("move_task", { task_id: "export", computer: MINI });
+    await f.endTurn();
+    f.served.reject(new Error("it did not answer"));
+    await tick();
+    await f.endTurn();
+    await f.endTurn();
+    expect(f.told()).toHaveLength(1);
+    const notes = f.tasks.timeline("export").filter(({ kind }) => kind === "note");
+    expect(notes.filter(({ text }) => text?.includes("cannot move"))).toHaveLength(1);
+    expect(f.tasks.get("export")?.shape?.computer_move).toBeUndefined();
+  });
+});
+
+describe("a held batch's answer", () => {
+  /** Batch #31 held for a failed check, while a pass that sends something keeps the project's line. */
+  async function held() {
+    const db = freshDatabase();
+    const project = batchedProject(undefined, { db });
+    project.approve({
+      taskId: "t-parser",
+      branch: "inf/parser-dates",
+      head: "5f0c2a9e41b7d3c8a6e2f9b0d4c1a7e3b8f6d2c0",
+      title: "fix(parser): read dates with a time zone",
+      body: "- Dates with a time zone are read as written.",
+      at: 1_000,
+    });
+    await project.pass();
+    project.host.report([passed("lint"), failed("build")]);
+    await project.pass();
+    const { head } = project.open();
+    const f = await asked({ db });
+    f.agent.bindAppDispatch(async (channel, args) => {
+      if (channel !== "inf:repos:batch-answer") return [] as never;
+      const [repoId, answer] = args as Parameters<typeof project.batches.answerOrThrow>;
+      return (await project.batches.answerOrThrow(repoId, answer)) as never;
+    });
+    project.advance(LEFTOVER_LOOK_MS);
+    const letGo = project.holdPasses();
+    const passing = project.pass();
+    await tick();
+    const answer = (version: string) =>
+      f.run("app_change", {
+        action: "project-batch-answer",
+        value: { repoId: REPO, answer: { action: "try-again", head: version } },
+        evidence: ASKED,
+      });
+    return { ...f, project, head, answer, letGo, passing };
+  }
+
+  it("answers while the project's batches are busy, and takes effect once they are free", async () => {
+    const f = await held();
+    const text = await f.answer(f.head);
+    expect(text).toContain("Saved, and carried out behind this answer");
+    expect(text).toContain("is answering its held batch since");
+    expect(f.project.open().hold).toBeDefined();
+    await f.endTurn();
+
+    f.letGo();
+    await f.passing;
+    await tick();
+    expect(f.project.record().open?.hold).toBeUndefined();
+    expect(f.settings.getFirstmateSavedAsks()).toEqual([]);
+    expect(f.told()).toEqual([]);
+  });
+
+  it("is refused in place, saving nothing, for a version the record no longer holds", async () => {
+    const f = await held();
+    const text = await f.answer("0".repeat(40));
+    expect(text).not.toContain("Saved");
+    expect(f.settings.getFirstmateSavedAsks()).toEqual([]);
+    f.letGo();
+    await f.passing;
+  });
+});

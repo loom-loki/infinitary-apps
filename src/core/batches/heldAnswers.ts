@@ -4,6 +4,7 @@
  * answering a hold with Try again or send-back, and recording stop-rule
  * refusals when a held batch cannot carry an approved fix or held member.
  */
+import { AsyncResource } from "node:async_hooks";
 import {
   type BatchAnswer,
   type BatchAsks,
@@ -17,7 +18,9 @@ import {
 } from "@shared/batches";
 import type { Said } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
+import { effectTook } from "../askEffect";
 import type { Forge } from "../forge";
+import { waitingOn } from "../waitedOn";
 import { repairFiled, repairSettled } from "./asks";
 import type { BatchesOptions } from "./batches";
 import type { Combined, pushBatch } from "./combine";
@@ -351,6 +354,22 @@ function sentBackSince(record: BatchRecord, at: number): boolean {
   return (record.sentBack ?? []).some((entry) => entry.at >= at);
 }
 
+/**
+ * Whether the batch an answer names is no longer the held one, as its record
+ * says. It waits on nothing, so a saved answer's first step asks it too
+ * (`orchestrator/savedAsks.ts`).
+ */
+export function answerEnded(record: BatchRecord | undefined, answer: BatchAnswer): boolean {
+  const open = record?.open;
+  if (!open) return true;
+  // A merge the app sent is past answering while its delivery is verified, but one that ended at
+  // a version the app does not know waits for this answer alone.
+  if (open.unconfirmed?.result && !open.hold?.mergedUnknown) return true;
+  // A merge the host still reads as running takes Try again alone (`mergeWait`).
+  const waiting = answer.action === "try-again" && mergeWait(open)?.head === answer.head;
+  return !waiting && open.hold?.head !== answer.head;
+}
+
 /** An answer's refusal as its owner words it: English words, or a fact worded where it is shown. */
 export async function answerHeldBatch(
   owner: HeldAnswersOwner,
@@ -365,16 +384,14 @@ export async function answerHeldBatch(
   const task = declareFix ?? withdrawFix;
   // Set once the answer is saved with what goes up again; the combine runs after this turn.
   let goesUp = undefined as { retry?: { label: string } } | undefined;
-  const refused = await owner.serial(repoId, task, async (): Promise<string | Said | undefined> => {
+  // The line may run the answer in another ask's context, so the mark is taken from this one.
+  const took = AsyncResource.bind(() => effectTook("batch", repoId));
+  const carry = async (): Promise<string | Said | undefined> => {
     const repo = owner.repo(repoId);
     let record = owner.record(repoId);
     const open = record.open;
-    // A merge the app sent is past answering while its delivery is verified, but one that ended at
-    // a version the app does not know waits for this answer alone.
-    if (open?.unconfirmed?.result && !open.hold?.mergedUnknown) return BATCH_WORDS.ended;
-    // A merge the host still reads as running takes Try again alone (`mergeWait`).
+    if (!repo || !open || answerEnded(record, answer)) return BATCH_WORDS.ended;
     const waiting = answer.action === "try-again" && mergeWait(open)?.head === answer.head;
-    if (!repo || !open || (!waiting && open.hold?.head !== answer.head)) return BATCH_WORDS.ended;
     if (!owner.atBatchAddress(repo, open)) return BATCH_WORDS.ended;
     // Its pull request already merged, so nothing goes up on it: neither a new version nor the
     // rest of the batch after a send-back.
@@ -489,7 +506,15 @@ export async function answerHeldBatch(
     ]);
     if (!declareFix) goesUp = {};
     return undefined;
-  });
+  };
+  // i18n-exempt: a log line, never shown to a person
+  const refused = await waitingOn("the project's batches", () =>
+    owner.serial(repoId, task, async () => {
+      const why = await carry();
+      if (!why) took();
+      return why;
+    }),
+  );
   if (refused) return refused;
   if (declareFix) void owner.pass(repoId);
   if (!goesUp) return undefined;

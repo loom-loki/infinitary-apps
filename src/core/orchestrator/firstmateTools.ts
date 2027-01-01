@@ -6,10 +6,13 @@ import { type CardMutation, TURN_IMAGES_MAX, type TurnImage } from "@shared/card
 import { deviceUpdateCardOfOffer } from "@shared/deviceUpdateNudge";
 import type { HostReplyEmote } from "@shared/emotes";
 import { cardWordsMark, saidMark } from "@shared/i18n/said";
+import type { WorkShapeAsk } from "@shared/routingPolicy";
 import { isSettingPress } from "@shared/settingPress";
 import { shortTaskTitle } from "@shared/taskTitle";
 import { loadImages } from "../attachments";
 import { inSeatCommands, seatTool } from "../axi/appToolWords";
+import { answerEnded } from "../batches/heldAnswers";
+import { BATCH_WORDS } from "../batches/words";
 import type { CoreDispatch } from "../dispatcher";
 import { protectedPlaces } from "../files/fileReach";
 import { hostEnv } from "../hostEnv";
@@ -32,7 +35,13 @@ import {
   resolveFirstmateCardId,
 } from "../pi/cardTool";
 import { createCorrectionTool } from "../pi/correctionTool";
-import { type CrewDelegate, createCrewTools } from "../pi/crewTools";
+import {
+  type CommissionInput,
+  type CrewDelegate,
+  createCrewTools,
+  type DoneInput,
+  reviewAssignedWords,
+} from "../pi/crewTools";
 import { createIntegrationTools } from "../pi/integrationTools";
 import { createLetWaitTool } from "../pi/letWaitTool";
 import { createLocateProjectTool } from "../pi/locateTool";
@@ -70,6 +79,7 @@ import type { AskCapture } from "./askCapture";
 import {
   cancelWhyRefusal,
   clickedMergeCards,
+  moveAskOnRecord,
   moveTaskAsked,
   writeCancelledLines,
 } from "./cancelledOnCard";
@@ -78,16 +88,20 @@ import { FIRSTMATE_CARD_PREFIX, type OwnCardWrite } from "./cardEmit";
 import { answeringOnCommentWords, isCommentLine, ownCardLineWords } from "./cardMutationText";
 import { escapeCardText } from "./cardText";
 import type { DecisionCapture } from "./decisionCapture";
-import { refuseStepDone } from "./doneClose";
+import { type DoneCloseInput, refuseStepDone } from "./doneClose";
 import { withoutEmoteMarks } from "./emoteMarks";
 import { lineNamesRefusal, linkLineRelated, linkRelated } from "./firstmateLine";
 import { premiumCanServe } from "./firstmateModelPick";
+import { afterCloseWords, savingSteps } from "./firstmateSaves";
 import { type FirstmateTaskToolsHost, firstmateTaskTools } from "./firstmateTaskTools";
+import type { SavedTurn } from "./firstmateTurn";
 import { keepInLine, type LineKeepDirection } from "./lineKeep";
 import { lostQuestionsText, questionsAtRisk, questionsLostBy } from "./lostQuestions";
 import { openWorkHost, readOpenWork } from "./openWork";
 import { servedTaskTitle } from "./readerData";
 import { startedReply } from "./replyLine";
+import type { SavedAsk } from "./savedAskRecord";
+import type { SavingSteps } from "./savedAsks";
 import { writeStartedLine } from "./startedFromCard";
 import { takenBackOf, takenBackRefusalText } from "./takeBack";
 import { intoChecker } from "./taskInto";
@@ -100,6 +114,8 @@ import { unheardDirectionNotice } from "./unheardDirection";
  * check and the reply line. Built at each attachment from what the agent
  * lends them (`FirstmateToolHost`).
  */
+
+type Settled = { text: string; ok?: boolean; refusal?: SettleRefusal; besides?: true };
 
 export type FirstmateToolHost = FirstmateTaskToolsHost & {
   readonly decisions: Pick<DecisionCapture, "noteCard" | "current">;
@@ -119,8 +135,16 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
   sessionFile(): string | null;
-  /** Holds each tool to the time one command may keep its turn (`commandWaits.ts`). */
-  bounded<Tool extends BoundTool>(tool: Tool): Tool;
+  /**
+   * Holds each tool to the time one command may keep its turn
+   * (`commandWaits.ts`), and one with `steps` to its first step alone
+   * (`savedAsks.ts`).
+   */
+  bounded<Tool extends BoundTool>(tool: Tool, steps?: SavingSteps): Tool;
+  /** What is saved on each task, such as "INF-1 is closing since 5:33 PM", by task id. */
+  savedByTask(): ReadonlyMap<string, string>;
+  /** Runs work as the turn a saved ask was asked in. */
+  inTurn<T>(turn: SavedTurn, work: () => T): T;
 };
 
 // Inferred, never annotated `BoundTool[]`: the e2e stand-ins type their
@@ -178,11 +202,11 @@ export function buildFirstmateTools(
   const settled = async (
     taskId: string,
     closingSentence: string | undefined,
-    close: () => Promise<{ text: string; ok?: boolean; refusal?: SettleRefusal }>,
-  ): Promise<{ text: string; ok?: boolean; refusal?: SettleRefusal }> => {
+    close: () => Promise<Settled>,
+  ): Promise<Omit<Settled, "besides"> & { plain?: true }> => {
     const before = host.options.tasks.get(taskId);
     const wasOpen = before !== undefined && !TaskService.isClosed(before);
-    const result = closingSentence
+    const { besides, ...result } = closingSentence
       ? await supervisor.settling.closing.withClosingSentence(
           host.options.tasks.resolve(taskId)?.id ?? taskId,
           closingSentence,
@@ -199,7 +223,12 @@ export function buildFirstmateTools(
       const quiet = supervisor.askEnding.leavesNoNote(id) ? QUIET_MERGE_WORDS : undefined;
       const lost = wasOpen ? lostQuestionsText(questionsLostBy(host.options.tasks, taskId)) : "";
       if (parent || quiet || lost)
-        return { ...result, text: [result.text, quiet, lost, parent].filter(Boolean).join(" ") };
+        return {
+          ...result,
+          text: [result.text, quiet, lost, parent].filter(Boolean).join(" "),
+          ...(result.ok && !besides && !lost && !parent ? { plain: true as const } : {}),
+        };
+      if (result.ok && !besides) return { ...result, plain: true };
     }
     return result;
   };
@@ -262,6 +291,114 @@ export function buildFirstmateTools(
     // steer throws before this): the captain gets a "got it".
     host.replyEmote("nod");
   };
+  /** A spawn's ask with the heard direction its autonomy comes from, refused where it may come from none. */
+  const directed = (
+    input: Omit<CommissionInput, "direction" | "directionItem" | "leaveMergingToProject">,
+    direction: string | undefined,
+    directionItem: string | undefined,
+  ): typeof input & { shape?: WorkShapeAsk } => {
+    if (input.shape?.autonomy_ask === true && direction && supervisor.mergeDirections?.enabled()) {
+      // INF-15301: a direction heard from the captain may set merging by
+      // itself as the work starts; its merge card is still read to hold.
+      const parent = input.parent ? host.options.tasks.resolve(input.parent.trim()) : undefined;
+      const cited = supervisor.overrides.startDirection(
+        { repoId: input.repoId ?? parent?.repoId ?? "", handle: "this new task" },
+        direction,
+        START_DIRECTION_NOT_SPAWNED,
+      );
+      if (!cited.ok) throw new Error(cited.text);
+      const item = directionItem?.trim();
+      return {
+        ...input,
+        shape: {
+          ...input.shape,
+          autonomy_direction: { ...cited.direction, ...(item ? { item } : {}) },
+        },
+      };
+    } else if (
+      input.shape?.autonomy_ask !== undefined &&
+      supervisor.mergeDirections?.enabled() &&
+      (direction || !host.authority().asked.some((words) => words.trim() !== ""))
+    )
+      throw new Error(
+        "Nothing spawned: while the merge decision use is on, autonomy_ask is only for the captain's own words for this task, or true with a heard direction naming its kind. Otherwise omit it and pass leave_merging_to_project true: the app reads standing directions at the merge offer.",
+      );
+    return input;
+  };
+  /** What a close as done names, checked before the close reads anything itself. */
+  const closeDoneAsked = (
+    taskId: string,
+    input: DoneInput,
+  ): { refused: string } | { record: TaskRecord; input: DoneCloseInput } => {
+    const record = host.options.tasks.resolve(taskId);
+    if (!record) return { refused: `Not closed: there is no task "${taskId}".` };
+    const stepRefusal = refuseStepDone(record);
+    if (stepRefusal) return { refused: stepRefusal.text };
+    const clickRefused = clickRefusal(record, input.closingSentence);
+    if (clickRefused) return { refused: clickRefused };
+    // The captain's own words, checked as an override's are: this turn's,
+    // or the words on this task the first mate cites (INF-1216). His
+    // click on a merge approves that merge, never a close.
+    let captainWords: string | undefined;
+    const from = input.captainWordsFrom?.trim();
+    if (from) {
+      const said = captainWordsIn(host.authority(), from, (cited) =>
+        supervisor.overrides.citedCaptainWords(record.id, cited),
+      );
+      if (!said.ok) return { refused: said.text.replace(OVERRIDE_REFUSED, "Not closed:") };
+      if (said.mergeClick)
+        return {
+          refused:
+            "Not closed: the words cited are the captain's click on a merge, which approves that merge and asks no close. Cite their words that ask the close, or close without captain_words.",
+        };
+      // A direction's words pass only the holds its override names, never
+      // every hold a close's own words pass (INF-7021).
+      if (said.direction)
+        return {
+          // i18n-exempt: a refusal served to the first mate, never shown to a person
+          refused: `Not closed: the standing words are the captain's direction d:${said.direction.id}, which passes only the holds its override names and asks no close. Cite their own words that ask the close, or close without captain_words.`,
+        };
+      captainWords = said.words;
+    }
+    return {
+      record,
+      input: {
+        ...(input.why ? { why: input.why } : {}),
+        ...(input.carriedBy ? { carriedBy: input.carriedBy } : {}),
+        ...(input.deliveredIn ? { deliveredIn: input.deliveredIn } : {}),
+        ...(input.evidence ? { evidence: input.evidence } : {}),
+        ...(captainWords ? { captainWords } : {}),
+        ...(input.dropWaiting?.length ? { dropWaiting: input.dropWaiting } : {}),
+      },
+    };
+  };
+  /** An ask whose effect an earlier run of the app made is its turn's action, as its own answer records it. */
+  const creditSaved = ({ on, took }: SavedAsk, tool: string) => {
+    const ref = "task" in on ? (took ?? on.task) : undefined;
+    if (ref) host.asks.attach(ref, tool, tool === "spawn_crewmate" ? true : undefined);
+    host.noteDelivery({ outcome: "action", kind: "work", tool, ...(ref ? { ref } : {}) });
+  };
+  /** What such an ask still has to say: a task's close names what follows it, a review the version it reads. */
+  const leftToSay = ({ on, kind, head, took }: SavedAsk): string | undefined => {
+    if (!("task" in on)) return undefined;
+    const { tasks } = host.options;
+    if (kind === "review") {
+      const read = took && tasks.get(took)?.delivery?.headSha;
+      return read && head && read !== head
+        ? `Started.${reviewAssignedWords({ head: read, uncommitted: false })} The task's record named ${head.slice(0, 7)} when you asked.`
+        : undefined;
+    }
+    if (kind !== "merge" && kind !== "land" && kind !== "close" && kind !== "discard")
+      return undefined;
+    const follows = [
+      kind === "merge" || kind === "land" ? afterCloseWords(tasks, on.task) : "",
+      supervisor.intake.parentCloseNote(on.task),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const name = tasks.get(on.task)?.key || on.task;
+    return follows ? `${name} is closed, as you asked. ${follows}` : undefined;
+  };
   const delegate: CrewDelegate = {
     checkInto: intoChecker({
       repos: host.options.repos,
@@ -272,38 +409,71 @@ export function buildFirstmateTools(
     escalationEligible: (taskId) => supervisor.escalationEligible(taskId),
     premiumCanServe: () => premiumCanServe(host.options),
     ...(host.options.markBatchRepair ? { markBatchRepair: host.options.markBatchRepair } : {}),
+    first: {
+      // A refusal is still about the task the captain named, as the commands' own are.
+      spawn: ({ direction, directionItem, leaveMergingToProject, ...given }) =>
+        supervisor.intake.firstStep(directed(given, direction, directionItem)),
+      settle: (taskId, mode, confirm, proceedWithOpen, closingSentence) => {
+        host.asks.attach(taskId, "settle_task", undefined, "tie");
+        const record = host.options.tasks.resolve(taskId);
+        // The settle names a task by its id alone, and refuses any other name itself.
+        const on = { task: record?.id ?? taskId };
+        const clicked = mode === "discard" ? clickRefusal(record, closingSentence) : undefined;
+        if (clicked) return { answer: { text: clicked }, on };
+        const refused = supervisor.settling.settle.refusedOnRecord(
+          taskId,
+          mode,
+          confirm,
+          proceedWithOpen,
+        );
+        return refused
+          ? {
+              answer: {
+                text: refused.text,
+                ...(refused.refusal ? { details: { refusal: refused.refusal } } : {}),
+              },
+              on,
+            }
+          : {
+              save: {
+                on,
+                kind: mode === "merge-pr" ? "merge" : mode === "land" ? "land" : "discard",
+              },
+            };
+      },
+      closeDone: (taskId, input) => {
+        host.asks.attach(taskId, "settle_task", undefined, "tie");
+        const asked = closeDoneAsked(taskId, input);
+        if ("refused" in asked) return { answer: { text: asked.refused } };
+        const on = { task: asked.record.id };
+        const read = supervisor.settling.done.onRecord(asked.record.id, asked.input);
+        return "refused" in read && read.refused
+          ? {
+              answer: {
+                text: read.refused.text,
+                ...(read.refused.refusal ? { details: { refusal: read.refused.refusal } } : {}),
+              },
+              on,
+            }
+          : { save: { on, kind: "close" } };
+      },
+      move: (taskId, computer, keep, leaveBehind, asked) => {
+        const ask = { taskId, computer, keep, leaveBehind };
+        const read = moveAskOnRecord(supervisor.cards, host.options.tasks, ask, asked);
+        const moves =
+          "refused" in read
+            ? read
+            : computer === null
+              ? supervisor.moves.cancelOnRecord(taskId)
+              : supervisor.moves.moveOnRecord(taskId, computer, keep, leaveBehind === true);
+        const on = { task: host.options.tasks.resolve(taskId)?.id ?? taskId };
+        return "refused" in moves && moves.refused
+          ? { answer: { text: moves.refused.text }, on }
+          : { save: { on, kind: computer === null ? "move-cancel" : "move" } };
+      },
+    },
     commission: async ({ direction, directionItem, leaveMergingToProject, ...given }) => {
-      let input = given;
-      if (
-        input.shape?.autonomy_ask === true &&
-        direction &&
-        supervisor.mergeDirections?.enabled()
-      ) {
-        // INF-15301: a direction heard from the captain may set merging by
-        // itself as the work starts; its merge card is still read to hold.
-        const parent = input.parent ? host.options.tasks.resolve(input.parent.trim()) : undefined;
-        const cited = supervisor.overrides.startDirection(
-          { repoId: input.repoId ?? parent?.repoId ?? "", handle: "this new task" },
-          direction,
-          START_DIRECTION_NOT_SPAWNED,
-        );
-        if (!cited.ok) throw new Error(cited.text);
-        const item = directionItem?.trim();
-        input = {
-          ...input,
-          shape: {
-            ...input.shape,
-            autonomy_direction: { ...cited.direction, ...(item ? { item } : {}) },
-          },
-        };
-      } else if (
-        input.shape?.autonomy_ask !== undefined &&
-        supervisor.mergeDirections?.enabled() &&
-        (direction || !host.authority().asked.some((words) => words.trim() !== ""))
-      )
-        throw new Error(
-          "Nothing spawned: while the merge decision use is on, autonomy_ask is only for the captain's own words for this task, or true with a heard direction naming its kind. Otherwise omit it and pass leave_merging_to_project true: the app reads standing directions at the merge offer.",
-        );
+      const input = directed(given, direction, directionItem);
       // The message's pictures ride the brief, which goes out before the
       // message attaches to the new task below.
       const attachments = host.asks.currentPictures();
@@ -423,7 +593,13 @@ export function buildFirstmateTools(
         ...(lost.length ? { lost: lostQuestionsText(lost) } : {}),
       };
     },
-    crewStatus: (taskId) => supervisor.facts.crewStatus(taskId),
+    crewStatus: (taskId) => {
+      const savedByTask = host.savedByTask();
+      return supervisor.facts.crewStatus(taskId).map((entry) => {
+        const saved = savedByTask.get(entry.taskId);
+        return saved ? { ...entry, saved } : entry;
+      });
+    },
     moveTask: async (taskId, computer, keep, leaveBehind, asked) => {
       const done = await moveTaskAsked(
         supervisor,
@@ -435,7 +611,10 @@ export function buildFirstmateTools(
         host.turn.delivered = true;
         host.noteDelivery({ outcome: "action", kind: "work", tool: "move_task", ref: taskId });
       }
-      return done;
+      // The computer the work runs on has yet to answer the move or its cancel.
+      const { computer_move: move, move_cancel } = host.options.tasks.resolve(taskId)?.shape ?? {};
+      const unconfirmed = computer === null ? (move ?? move_cancel) : move?.unconfirmed;
+      return done.ok && unconfirmed ? { ...done, unconfirmed: true as const } : done;
     },
     keepInLine: (taskId, from) => {
       const done = keepInLine(
@@ -464,7 +643,7 @@ export function buildFirstmateTools(
         const refused = clickRefusal(host.options.tasks.resolve(taskId), closingSentence);
         if (refused) return { text: refused };
       }
-      const settle = (): Promise<{ text: string; ok: boolean; refusal?: SettleRefusal }> =>
+      const settle = () =>
         supervisor.settling.settle.settleTaskDetailed(taskId, mode, confirm, proceedWithOpen);
       const { ok, ...result } = await settled(taskId, closingSentence, settle);
       if (ok) host.asks.attach(taskId, "settle_task");
@@ -473,44 +652,10 @@ export function buildFirstmateTools(
     closeDone: async (taskId, input) => {
       // About the task even when refused; its work once the close takes effect.
       host.asks.attach(taskId, "settle_task", undefined, "tie");
-      const record = host.options.tasks.resolve(taskId);
-      if (!record) return { text: `Not closed: there is no task "${taskId}".` };
-      const stepRefusal = refuseStepDone(record);
-      if (stepRefusal) return { text: stepRefusal.text };
-      const clickRefused = clickRefusal(record, input.closingSentence);
-      if (clickRefused) return { text: clickRefused };
-      // The captain's own words, checked as an override's are: this turn's,
-      // or the words on this task the first mate cites (INF-1216). His
-      // click on a merge approves that merge, never a close.
-      let captainWords: string | undefined;
-      const from = input.captainWordsFrom?.trim();
-      if (from) {
-        const said = captainWordsIn(host.authority(), from, (cited) =>
-          supervisor.overrides.citedCaptainWords(record.id, cited),
-        );
-        if (!said.ok) return { text: said.text.replace(OVERRIDE_REFUSED, "Not closed:") };
-        if (said.mergeClick)
-          return {
-            text: "Not closed: the words cited are the captain's click on a merge, which approves that merge and asks no close. Cite their words that ask the close, or close without captain_words.",
-          };
-        // A direction's words pass only the holds its override names, never
-        // every hold a close's own words pass (INF-7021).
-        if (said.direction)
-          return {
-            // i18n-exempt: a refusal served to the first mate, never shown to a person
-            text: `Not closed: the standing words are the captain's direction d:${said.direction.id}, which passes only the holds its override names and asks no close. Cite their own words that ask the close, or close without captain_words.`,
-          };
-        captainWords = said.words;
-      }
-      const close = () =>
-        supervisor.settling.done.close(record.id, {
-          ...(input.why ? { why: input.why } : {}),
-          ...(input.carriedBy ? { carriedBy: input.carriedBy } : {}),
-          ...(input.deliveredIn ? { deliveredIn: input.deliveredIn } : {}),
-          ...(input.evidence ? { evidence: input.evidence } : {}),
-          ...(captainWords ? { captainWords } : {}),
-          ...(input.dropWaiting?.length ? { dropWaiting: input.dropWaiting } : {}),
-        });
+      const asked = closeDoneAsked(taskId, input);
+      if ("refused" in asked) return { text: asked.refused };
+      const { record } = asked;
+      const close = () => supervisor.settling.done.close(record.id, asked.input);
       const { ok, ...result } = await settled(record.id, input.closingSentence, close);
       if (ok) host.asks.attach(record.id, "settle_task");
       return result;
@@ -1171,6 +1316,8 @@ export function buildFirstmateTools(
         return result.text;
       },
       actor: () => ({ kind: "firstmate", wake: host.authority().appWake }),
+      batchEnded: (repoId, answer) =>
+        answerEnded(host.options.repos.get(repoId)?.batch, answer) ? BATCH_WORDS.ended : undefined,
     }),
     // Talk-to-personalize Step 1 (Tier A): one call applies a preference
     // about the app itself and the feed gets one line; no card. It files
@@ -1231,7 +1378,7 @@ export function buildFirstmateTools(
   // The one retry only shows an answer, and nothing more is done for a
   // message the captain took back: every work-changing tool answers with a
   // refusal as text, the way a graph refusal does.
-  const served = tools.map((tool) => {
+  return tools.map((tool) => {
     const attributed = withAskAttribution(
       tool,
       host.asks,
@@ -1241,23 +1388,34 @@ export function buildFirstmateTools(
       () => host.besideSources(),
       () => host.heldSources(),
     );
-    return {
-      ...attributed,
-      run: (params: Parameters<typeof tool.run>[0], signal?: AbortSignal) => {
-        if (!ANSWER_ONLY_REFUSED_TOOLS.has(tool.name)) return attributed.run(params, signal);
-        if (host.delivery.outputOnly)
-          return Promise.resolve({ text: inSeatCommands(ANSWER_ONLY_REFUSAL) });
-        const takenBack = takenBackOf(
-          host.options.tasks,
-          host.asks.credited(host.turn.read, callSource(params)),
-        );
-        return takenBack
-          ? Promise.resolve({ text: takenBackRefusalText(takenBack) })
-          : attributed.run(params, signal);
-      },
+    const refused = (params: unknown): string | undefined => {
+      if (!ANSWER_ONLY_REFUSED_TOOLS.has(tool.name)) return undefined;
+      if (host.delivery.outputOnly) return inSeatCommands(ANSWER_ONLY_REFUSAL);
+      const takenBack = takenBackOf(
+        host.options.tasks,
+        host.asks.credited(host.turn.read, callSource(params)),
+      );
+      return takenBack && takenBackRefusalText(takenBack);
     };
+    const { attribute, ...whole } = attributed;
+    return host.bounded(
+      {
+        ...whole,
+        run: (params: Parameters<typeof tool.run>[0], signal?: AbortSignal) => {
+          const text = refused(params);
+          return text ? Promise.resolve({ text }) : attributed.run(params, signal);
+        },
+      },
+      savingSteps(tool, attribute, {
+        asks: host.asks,
+        tasks: host.options.tasks,
+        refused,
+        inTurn: (turn, work) => host.inTurn(turn, work),
+        leftToSay: (ask) => leftToSay(ask),
+        credit: (ask) => creditSaved(ask, tool.name),
+      }),
+    );
   });
-  return served.map((tool) => host.bounded(tool));
 }
 
 /**

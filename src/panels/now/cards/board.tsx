@@ -1145,6 +1145,7 @@ export default function TaskBoardCard({
         )}
         {!wait &&
           !status.plain &&
+          !task.savedAsk &&
           task.queueWait &&
           (reading.mark === "queued" || reading.mark === "backlog") &&
           reading.reason !== task.queueWait.line && (
@@ -1729,6 +1730,7 @@ function showsKanbanWait(
   const reading = taskStatusOf(task);
   return (
     !row &&
+    !task.savedAsk &&
     Boolean(task.waits?.length) &&
     !tileStatusOf(task, lane, reading).plain &&
     !reading.outOfReach &&

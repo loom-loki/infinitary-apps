@@ -23,6 +23,7 @@ import type { DropEffects } from "@shared/tasks";
 import type { TaskTime } from "@shared/taskTime";
 import { savedShortTitle, savedTaskTitle, shortTitleRefusal } from "@shared/taskTitle";
 import type { RepetitionNotice, ToolObservation } from "@shared/toolCompletion";
+import { effectTook } from "../askEffect";
 import { recordsCopy } from "../computers/recordsCopy";
 import type { BriefPart, SpawnIntent } from "../orchestrator/intentBrief";
 import { isHostRaisedShape } from "../storage/changeStore";
@@ -1179,6 +1180,7 @@ export class TaskService {
     const at = input.createdAt ?? this.writer.now();
     const actor = input.actor ?? "firstmate";
     const run = this.writer.write((): TaskRecord => {
+      effectTook("file", input.id);
       // A child inherits its parent's project (and repo, unless bound to
       // one of its own) - the hierarchy is intra-project by construction.
       const parent = input.parentId ? this.writer.mustGet(input.parentId) : undefined;

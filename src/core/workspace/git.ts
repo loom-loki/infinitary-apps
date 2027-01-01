@@ -11,6 +11,7 @@ import { RENAMED_FROM_LIMIT, UNPUSHED_LIMIT, type Unpushed } from "@shared/workC
 import { operationRefs } from "../forge/gitEndpoint/appOperation";
 import { bundledGit, gitOperationKey, gitRouteParameters, hostEnv, hostPath } from "../hostEnv";
 import { processRoots } from "../placed/processRoots";
+import { waitingOn } from "../waitedOn";
 import { atWorkPriority } from "../workPriority";
 import { dropHolds, holdingAwayCopies } from "./awayCopies";
 import { asCloneCommand, stageAll, withInnerStatus } from "./cloneCommands";
@@ -602,7 +603,11 @@ function runGit(
 ): Promise<string> {
   // The whole start waits its turn, the environment it builds included: that is half its cost.
   const start = (hooksOff: readonly string[]) =>
-    gitStarts.start(() => startGit(repoDir, args, options, hooksOff));
+    waitingOn(
+      // i18n-exempt: a log line names the command it waits on
+      `git ${args.find((arg, at) => !arg.startsWith("-") && !/^-[cC]$/.test(args[at - 1] ?? ""))}`,
+      () => gitStarts.start(() => startGit(repoDir, args, options, hooksOff)),
+    );
   // The app's own git is newer than the one version that needs its hooks named
   // (tests/release-contract.test.ts), so only the search path's git is asked.
   if (bundledGit()) return start([]);

@@ -22,6 +22,7 @@ import { START_DIRECTION_UNSET } from "../prompts/startDirection";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import { tierFor } from "../routing/policy";
 import type { RouteResult } from "../routing/router";
+import type { SavedStep } from "../session/tools";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskGate, TaskRecord, TaskStartPolicy } from "../storage/taskRecords";
@@ -248,6 +249,59 @@ export class TaskIntake {
     return new IntakeAdvice(this.options, this.host).commissionAdvice(...args);
   }
 
+  /** The task a review ask names, refused for what a review takes no part of. */
+  private reviewNamed(
+    input: { foundOn?: string; shape: WorkShapeAsk },
+    reviewOf: string,
+  ): TaskRecord {
+    if (input.foundOn)
+      throw new Error(`${NOTHING_SPAWNED} A review is filed for no finding; omit found_on.`);
+    if (input.shape.in_folder)
+      throw new Error(`${NOTHING_SPAWNED} A review reads its builder's branch; omit in_folder.`);
+    // Review placement belongs to the builder, never a second choice.
+    if (input.shape.runs_on_ask?.trim()) {
+      const builder = this.resolveTaskRef(reviewOf, "review_of");
+      throw new Error(
+        `${NOTHING_SPAWNED} A review runs on its builder's computer: ${builder.key || builder.id} runs ${this.host.placement.reviewPlaceWords(builder)}. The same call without runs_on_ask starts the review there.`,
+      );
+    }
+    // A planning task has no branch to read: review_of critiques its plan card.
+    return this.resolveTaskRef(reviewOf, "review_of");
+  }
+
+  /**
+   * What the app's own record says of a review ask, or of an attempt that
+   * replaces another: the ask to save, thrown as its refusal when the record
+   * alone refuses it, or nothing for work that waits on neither. It waits on
+   * nothing (`savedAsks.ts`).
+   */
+  firstStep(input: {
+    title: string;
+    intent: SpawnIntent;
+    repoId?: string;
+    foundOn?: string;
+    shape?: WorkShapeAsk;
+  }): SavedStep | undefined {
+    assertDeliverableConstraints(input.intent, input.shape?.in_folder === true);
+    const reviewOf = input.shape?.review_of?.trim();
+    if (input.shape && reviewOf) {
+      const named = this.reviewNamed({ ...input, shape: input.shape }, reviewOf);
+      const on = { task: named.id };
+      if (named.kind === "work" && deliverableOf(named) === "answer") {
+        this.reviews.critiqueOnRecord(named.id, input.intent.constraints);
+        return { on, kind: "review" };
+      }
+      const head = this.reviews.reviewOnRecord(reviewOf, input.repoId).delivery?.headSha;
+      return { on, kind: "review", ...(head ? { head } : {}) };
+    }
+    const replaces = resolveEscalation(
+      (ref, param) => this.resolveTaskRef(ref, param),
+      input.shape?.escalate_from,
+      input.shape?.premium_ask,
+    );
+    return replaces && { on: { task: replaces.previous.id }, kind: "replace" };
+  }
+
   /**
    * Commission a crewmate (the spawn_crewmate tool). Fail-loud: an unknown
    * repoId rejects rather than silently landing in the default workspace.
@@ -321,20 +375,9 @@ export class TaskIntake {
     // An independent review (delivery rigor phase 2) is its own commission:
     // the host briefs it from the record and holds nothing on the builder
     // (INF-1876).
-    if (input.shape?.review_of?.trim()) {
-      if (input.foundOn)
-        throw new Error(`${NOTHING_SPAWNED} A review is filed for no finding; omit found_on.`);
-      if (input.shape.in_folder)
-        throw new Error(`${NOTHING_SPAWNED} A review reads its builder's branch; omit in_folder.`);
-      // Review placement belongs to the builder, never a second choice.
-      if (input.shape.runs_on_ask?.trim()) {
-        const builder = this.resolveTaskRef(input.shape.review_of.trim(), "review_of");
-        throw new Error(
-          `${NOTHING_SPAWNED} A review runs on its builder's computer: ${builder.key || builder.id} runs ${this.host.placement.reviewPlaceWords(builder)}. The same call without runs_on_ask starts the review there.`,
-        );
-      }
-      // A planning task has no branch to read: review_of critiques its plan card.
-      const named = this.resolveTaskRef(input.shape.review_of.trim(), "review_of");
+    const reviewOf = input.shape?.review_of?.trim();
+    if (input.shape && reviewOf) {
+      const named = this.reviewNamed({ ...input, shape: input.shape }, reviewOf);
       if (named.kind === "work" && deliverableOf(named) === "answer")
         return this.commissionCritique(named.id, {
           started: "first-mate",
@@ -355,7 +398,7 @@ export class TaskIntake {
             ? { named: input.shape.override_model_id.trim() }
             : {}),
         },
-        input.shape.review_of.trim(),
+        reviewOf,
       );
     }
     // The first mate's tool cuts a long title before it gets here; any other
