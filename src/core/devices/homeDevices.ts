@@ -69,7 +69,7 @@ import { LoadLine } from "../placed/loadLine";
 import { placesDueOn, placesHeld, takesPlaces } from "../placed/movedPlaces";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { physicalComputerId } from "../placed/placementFacts";
-import { readProcessPass, readReceiptProcess } from "../placed/processResources";
+import { readProcessPass } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
 import { SCHEDULER_FILE, SchedulerSwitches } from "../placed/schedulerSwitches";
 import type { ShellGroups } from "../placed/shellGroups";
@@ -89,6 +89,7 @@ import type { KeptRunning } from "../tasks/keptRunning";
 import { homeLineLeaves, movingOffLine } from "../tasks/movingOffLine";
 import { TaskService } from "../tasks/taskService";
 import { TEMP_DIR_NAME } from "../tasks/taskTemp";
+import { TERMINAL_FILE, TerminalFile } from "../terminals/terminalFile";
 import { linuxUpdateCommand, readLinuxInstallation } from "../update/linuxInstall";
 import { findOnPath } from "../userBin";
 import type { RepoRegistry } from "../workspace/repoRegistry";
@@ -138,6 +139,8 @@ export type HomeDevices = {
    */
   work: WorkDevices;
   loadLine: LoadLine;
+  /** Each computer's Terminal from your other devices, and the person's open terminals (docs/terminals.md, "What is kept"). */
+  terminalFile: TerminalFile;
   /** Takes a resource reading here, for a task container waiting in that line (`computerEnvironments`). */
   sampleHere: () => Promise<unknown>;
   /**
@@ -557,6 +560,7 @@ export async function startHomeDevices(options: {
         .map((device) => device.id),
   });
   const switches = schedulerSwitches;
+  const terminalFile = await TerminalFile.open(join(paths.userData, TERMINAL_FILE));
   // Turns alone until the crew is attached, which adds its background work.
   let crewWork: () => (string | null)[] = () => tasks.workingDevices();
   const computerResourceFeed = new ComputerResourceFeed({
@@ -969,6 +973,7 @@ export async function startHomeDevices(options: {
     loadLine,
     sampleHere: () => localResources.readAgain(),
     scheduler,
+    terminalFile,
     stopCrewWatch: () => {
       crewWatch.stop();
       captureWatch?.stop();
@@ -1018,6 +1023,7 @@ export async function startHomeDevices(options: {
         stopTasks: (deviceId) => supervisor.sessions.stopTasksOn(deviceId),
         ...(awake ? { awake: (deviceId: string) => awake.line(deviceId) } : {}),
         scheduler: (deviceId: string) => switches.isOn(deviceId),
+        opensTerminal: (deviceId: string) => terminalFile.isOn(deviceId),
         ...(options.step ? { step: options.step } : {}),
         runsOnMoved: (taskId) => supervisor.placement.runsOnChanged(taskId),
         bringHome: (deviceId) => placed.bringHome(deviceId),

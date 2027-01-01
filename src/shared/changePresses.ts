@@ -130,6 +130,14 @@ export const CHANGE_PRESSES: { [C in ViewInvokeChannel]?: PressClass<C> } = {
     shows: "nothing",
     why: "The terminal is drawn at the size its computer answers with",
   },
+  "inf:terminal:open": {
+    shows: "working",
+    why: "The computer the shell starts on says whether it opened",
+  },
+  "inf:terminal:end": {
+    shows: "working",
+    why: "The shell's computer says whether a command still runs there",
+  },
   ...SETTINGS_CHANGE_PRESSES,
 };
 

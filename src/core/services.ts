@@ -142,8 +142,7 @@ import { attachCrewFacts, startHomeTaskProtocol } from "./tasks/homeTaskProtocol
 import { startHomeWorkPresentation } from "./tasks/homeWorkPresentation";
 import { TaskService } from "./tasks/taskService";
 import { HomeAdminSteps } from "./terminalStep/homeAdminSteps";
-import { startTerminalSteps } from "./terminalStep/startTerminalSteps";
-import { homeTerminals } from "./terminals/terminalRoutes";
+import { startHomeTerminals } from "./terminals/startHomeTerminals";
 import { DEV_STARTER_SETTING, readStarterSession } from "./update/devStarter";
 import { startHomeUpdateChecker } from "./update/homeUpdateChecker";
 import { UnsentWords } from "./update/unsentWords";
@@ -1377,10 +1376,10 @@ async function buildServices(
     ...(standIns.shareServiceUrl ? { serviceAddress: standIns.shareServiceUrl } : {}),
   });
   supervisor.cards.setAnsweredListener((card, said) => void cardLinks.answered(card.id, said));
-  const terminals = homeTerminals(workDevices, devices);
-  const stepsUse = { homeName, tasks, supervisor, devices, workDevices, standIns, terminals };
-  const terminalSteps = startTerminalSteps({
+  const stepsUse = { homeDevices, homeName, tasks, supervisor, standIns, repos, policy, emit };
+  const { terminals, terminalSteps } = startHomeTerminals({
     ...stepsUse,
+    broadcastEvent,
     tell: (wake) => firstmate.notifyOp(wake, "agent"),
   });
   const watches = startHomeComputerWatches({

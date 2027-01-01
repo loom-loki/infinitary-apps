@@ -44,6 +44,7 @@ import { SwitchablePreferences } from "./shellLooks";
 import type { BesideMode, HomeMode, ShellOptions, ViewMode } from "./shellOptions";
 import { ShellTailscale } from "./shellTailscale";
 import type { AdminConnection } from "./view/adminSteps";
+import { OwnTerminals } from "./view/ownTerminals";
 import { ViewBackend } from "./view/viewBackend";
 import { viewTakeOverWords } from "./view/viewTakeOver";
 import { settingsNowWithLook, WINDOW_LOOK } from "./view/windowLook";
@@ -128,6 +129,7 @@ export class Shell {
    * app runs, so its cards notify here whichever first mate the window shows.
    */
   private readonly links = new Map<string, ViewBackend>();
+  private readonly ownTerminals: OwnTerminals;
   /** Each link's reach and row Take over as the list last said them, so only a change is pushed again. */
   private readonly reachTold = new Map<string, string>();
   private readonly workGrant: WorkGrant;
@@ -146,6 +148,11 @@ export class Shell {
     this.unsent = options.unsentWords ?? new UnsentWords();
     this.keymap = new InstalledKeymap(this.preferences, options.keySystem ?? "mac");
     this.firstMates = new FirstMates(options.joined.folder());
+    this.ownTerminals = new OwnTerminals({
+      name: options.deviceName,
+      off: () => options.policy?.current().effective.disableTerminal === true,
+      changed: () => options.broadcast("inf:terminals", {}),
+    });
     this.workGrant = new WorkGrant({
       workDir: options.work?.dataDir,
       joined: options.joined,
@@ -218,6 +225,7 @@ export class Shell {
 
   async start(): Promise<void> {
     this.stopPolicy = this.options.policy?.subscribe((policy) => {
+      this.ownTerminals.policyChanged();
       if (!remoteAllowed(policy.effective, "computer-windows")) {
         void this.tailscale.stopView(true).catch((error: unknown) => console.warn(String(error)));
         this.stopRemoteView();
@@ -1067,6 +1075,7 @@ export class Shell {
     const mode = this.mode;
     this.mode = null;
     this.attendance?.stop();
+    this.ownTerminals.dispose();
     this.dropLinks();
     if (mode?.kind === "view") await this.tailscale.stopView();
     if (mode?.kind === "beside") mode.beside.close();
@@ -1226,6 +1235,7 @@ export class Shell {
         ? { ownAuthentication: this.options.ownAuthentication }
         : {}),
       name: this.options.deviceName,
+      ownTerminals: this.ownTerminals,
       ...(this.options.appVersion ? { appVersion: this.options.appVersion } : {}),
       ...(this.options.findHome ? { find: this.options.findHome } : {}),
       ...(this.options.waits ? { waits: this.options.waits } : {}),

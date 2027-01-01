@@ -1350,6 +1350,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
           ...(stage.revealed &&
           !listing &&
           !card.panelCard &&
+          !card.terminals &&
           !card.browserTaskId &&
           !card.crewmateTaskId
             ? { scroll: (dir: 1 | -1) => scrollBody(cardId, dir) }

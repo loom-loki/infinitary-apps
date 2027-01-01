@@ -96,6 +96,7 @@ export const POLICY_KEY_RULES = {
   restrictLoopbackMcp: { kind: "switch" },
   disableDiagnostics: { kind: "switch" },
   disableCardSharing: { kind: "switch" },
+  disableTerminal: { kind: "switch" },
   disableUsageConnection: { kind: "switch" },
   disableSecretsWithoutAsking: { kind: "switch" },
   disablePersonalResources: { kind: "switch" },
@@ -877,6 +878,8 @@ export function policyKeyTitle(key: ManagedPolicyKey): string {
       return m.settingsPolicyDiagnostics();
     case "disableCardSharing":
       return m.settingsPolicyCardSharing();
+    case "disableTerminal":
+      return m.settingsPolicyTerminal();
     case "disableUsageConnection":
       return m.settingsPolicyUsageConnection();
     case "disableSecretsWithoutAsking":
