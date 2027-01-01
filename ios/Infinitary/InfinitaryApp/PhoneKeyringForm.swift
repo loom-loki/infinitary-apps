@@ -95,7 +95,8 @@ struct PhoneKeyringForm: View {
                     if busy { ProgressView().controlSize(.mini).accessibilityHidden(true) }
                 }
             }
-            .buttonStyle(PhoneChoiceStyle(.secondary)).disabled(busy)
+            // A read out of reach fails and takes this page away; the phone reads again by itself once it reconnects.
+            .buttonStyle(PhoneChoiceStyle(.secondary)).disabled(busy || session.contact != "in-reach")
             .accessibilityIdentifier("keyring-check-again")
         }
     }

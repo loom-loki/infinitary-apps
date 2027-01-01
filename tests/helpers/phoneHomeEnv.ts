@@ -26,7 +26,7 @@ export function setPhoneHomeEnv(port: number): void {
   process.env.INFINITARY_DNS_SD = standInDnsSd([]);
 }
 
-/** What a phone test home's computer answers for the parts of the app no phone part reads. */
+/** What a phone test home's computer answers in place of this computer's own screen, sign-ins, voice and disks. */
 export const phoneHomeStandIns = {
   openExternal: async () => {
     throw new Error("The phone test home never opens an external page");

@@ -27,7 +27,7 @@ extension PhoneJourney {
         XCTAssertEqual(installed["ran"] as? String, line, "\(installed)")
         XCTAssertEqual(installed["missing"] as? Bool, true, "\(installed)")
         let again = app.buttons["keyring-check-again"]
-        reveal(again); tapOnPhone(again)
+        waitUntilHittable(again); tapOnPhone(again)
         let unmade = NSPredicate(format: "label == %@", "The keyring on Test Mac mini is not set up yet. Secrets keeps its key there.")
         XCTAssertEqual(waitForPhonePredicate(unmade, object: state, timeout: 20), .completed, app.debugDescription)
         XCTAssertFalse(again.exists, app.debugDescription)
@@ -69,14 +69,14 @@ extension PhoneJourney {
         XCTAssertFalse(app.secureTextFields["secret-ask-s1"].exists, app.debugDescription)
         XCTAssertFalse(app.buttons["Save secret"].exists, app.debugDescription)
         picture("3-keyring-on-card")
-        typeKeyring(wrong)
+        typeKeyring(wrong, onCard: true)
         _ = try await home("face-in-view")
         try await says("That password did not unlock the keyring on Test Mac mini. Check it and try again.")
         _ = try await home("face-away")
         let still = try await home("keyring-state", method: "GET")
         XCTAssertEqual(still["locked"] as? Bool, true, "\(still)")
         picture("4-keyring-wrong")
-        typeKeyring(made)
+        typeKeyring(made, onCard: true)
         _ = try await home("face-in-view")
         let field = app.secureTextFields["secret-ask-s1"]
         XCTAssertTrue(field.waitForPresence(timeout: 20), app.debugDescription)
@@ -115,10 +115,12 @@ extension PhoneJourney {
     }
 
     /// Types the password, twice where it makes a keyring, and sends it with the keyboard's return.
-    private func typeKeyring(_ password: String, again: String? = nil) {
+    private func typeKeyring(_ password: String, again: String? = nil, onCard: Bool = false) {
         let first = app.secureTextFields["keyring-password"]
         XCTAssertTrue(first.waitForPresence(timeout: 20), app.debugDescription)
-        reveal(first); tapOnPhone(first)
+        // `reveal` scrolls the card, which stands behind Settings and the notice's sheet.
+        if onCard { reveal(first) } else { waitUntilHittable(first) }
+        tapOnPhone(first)
         first.typeText(password + "\n")
         if let again { app.secureTextFields["keyring-again"].typeText(again + "\n") }
     }

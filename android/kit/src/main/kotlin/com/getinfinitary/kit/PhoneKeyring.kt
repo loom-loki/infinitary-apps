@@ -115,7 +115,8 @@ suspend fun PhoneSecrets.openKeyring(password: String, again: String, gate: Phon
     } catch (stopped: kotlinx.coroutines.CancellationException) {
         throw stopped
     } catch (error: Exception) {
-        error.message ?: PhoneMessages.`settingsSecretsKeyringUnanswered`(`mac` = computer)
+        // Out of reach, a read would fail too and take the page, and these words, away.
+        return error.message ?: PhoneMessages.`settingsSecretsKeyringUnanswered`(`mac` = computer)
     }
     read()
     return words

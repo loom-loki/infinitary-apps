@@ -113,7 +113,10 @@ extension PhoneSecrets {
             case "restart": PhoneMessages.settingsSecretsRestartToUseThere(mac: computer)
             default: PhoneMessages.settingsSecretsKeyringUnanswered(mac: computer)
             }
-        } catch { words = error.localizedDescription }
+        } catch {
+            // Out of reach, a read would fail too and take the page, and these words, away.
+            return error.localizedDescription
+        }
         await read()
         return words
     }

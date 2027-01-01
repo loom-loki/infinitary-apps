@@ -2109,7 +2109,7 @@ Secrets approvals shows what it needs and takes the keyring's password (`PhoneKe
 `docs/secrets.md`,
 "From a phone").
 Face ID, Touch ID or the passcode confirms each send (`PhoneBrowserGate.ask`, the question a task's browser asks), and the fields clear once the password goes.
-Where the form takes no password it has Check again, which reads the store once more.
+Where the form takes no password it has Check again, which reads the store once more and is off while the computer is out of reach.
 The same form stands in an ask card's foot in place of its fields and its Save,
 above the card's own Check again where no store is installed,
 and a notice under the message box opens it while the computer waits locked since its start.

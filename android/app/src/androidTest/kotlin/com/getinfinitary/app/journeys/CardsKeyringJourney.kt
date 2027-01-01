@@ -10,9 +10,9 @@ import org.junit.runner.RunWith
 
 /**
  * The `cards-keyring` part (scripts/android-test-plan.ts), what the iPhone's `testKeyringPasswordFromPhone` checks: a
- * server with no screen whose keyring was never made says so on Secrets approvals and takes a new password typed twice,
- * only after the screen lock confirmed it; once that keyring is locked, an ask to keep a secret takes its password in
- * place of the secret, a wrong one says so and changes nothing, and the right one brings the secret's own field back.
+ * server with no screen and no secret store shows the line that installs one, then takes a new keyring's password typed
+ * twice, only after the screen lock confirmed it; once that keyring is locked, an ask to keep a secret takes its password
+ * in place of the secret, a wrong one says so and changes nothing, and the right one brings the secret's own field back.
  *
  * Data: the real Secrets controller over a keyring (tests/helpers/phoneKeyring.ts), invented passwords, and the
  * emulator's screen lock PIN for a person's. Completion: the secret is kept, the page shows its approvals switch, and no

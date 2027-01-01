@@ -204,7 +204,7 @@ describe("the keyring password from a phone", () => {
     expect(JSON.stringify(f.raised)).not.toContain("chosen-password");
   });
 
-  // Review of piece keyring-from-phone: each of these read as a keyring not answering.
+  // This and the next one once read as a keyring not answering.
   it("asks the phone nothing while Secrets is started over", async () => {
     const f = fixture();
     await f.keepOne();

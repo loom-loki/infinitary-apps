@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.getinfinitary.kit.PhoneBrowserGate
 import com.getinfinitary.kit.PhoneKeyringGate
 import com.getinfinitary.kit.PhoneMessages
+import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSecrets
 import com.getinfinitary.kit.PhoneSession
 import com.getinfinitary.kit.openKeyring
@@ -73,6 +74,7 @@ internal fun KeyringForm(session: PhoneSession, secrets: PhoneSecrets, modifier:
     val context = LocalContext.current
     val computer = session.mac.collectAsState().value.name
     val canChange = session.changesOff.collectAsState().value == null
+    val inReach = session.reach.collectAsState().value == PhoneReach.InReach
     val store = secrets.approvals.collectAsState().value?.store ?: return
     val makes = store.makes
     var password by remember(makes) { mutableStateOf("") }
@@ -127,7 +129,8 @@ internal fun KeyringForm(session: PhoneSession, secrets: PhoneSecrets, modifier:
                 primary = true, enabled = !busy && canChange && password.isNotEmpty() && (!makes || again.isNotEmpty()), tag = "keyring-send", onClick = ::send,
             )
         } else if (store.checksAgain && !onCard) {
-            PhoneButton(PhoneMessages.`secretsAskCheckAgain`(), enabled = !busy, tag = "keyring-check-again") {
+            // A read out of reach fails and takes this page away; the phone reads again by itself once it reconnects.
+            PhoneButton(PhoneMessages.`secretsAskCheckAgain`(), enabled = !busy && inReach, tag = "keyring-check-again") {
                 busy = true
                 scope.launch { try { secrets.read() } finally { busy = false } }
             }

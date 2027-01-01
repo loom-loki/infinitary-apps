@@ -12,11 +12,13 @@ import Testing
         var availability = "locked"
         var store: [String: Any]?
         var answer = "unlocked"
+        var outOfReach = false
         /// What reached the home and what the person was asked, in order.
         var events: [String] = []
         var sent: [[String: Any]] = []
 
         func request<T: Decodable & Sendable>(_ channel: PhoneRequest, args: [Any], as: T.Type) async throws -> T {
+            if outOfReach { throw PhoneError.unavailable }
             let input = try #require(args.first as? [String: Any])
             if channel == .secretKeyring {
                 events.append("send"); sent.append(input)
@@ -85,6 +87,16 @@ import Testing
             home.answer = answer
             #expect(await secrets.openKeyring("typed", again: "", gate: yes) == words)
         }
+    }
+
+    /// The connection drops before the password's answer: the page stays, with what it last read, to say so.
+    @Test func aSendThatNeverArrivedKeepsThePage() async throws {
+        let home = Home()
+        home.store = ["state": "locked", "takesPassword": true]
+        let secrets = await Self.secrets(home)
+        home.outOfReach = true
+        #expect(await secrets.openKeyring("typed", again: "", gate: PhoneKeyringGate { _ in .yes }) != nil)
+        #expect(secrets.showsApprovals && secrets.store?.state == "locked")
     }
 
     /// The page shows wherever the store needs something, and an older computer whose storage is locked names the update.

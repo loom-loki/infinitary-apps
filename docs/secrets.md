@@ -651,7 +651,7 @@ records nothing of it and answers one word:
 A wrong password changes nothing.
 The phone clears its fields once it sends, and keeps, logs and shows the password nowhere.
 
-Where the form takes no password it has Check again, which reads the store once more.
+Where the form takes no password it has Check again, which reads the store once more and is off while the computer is out of reach.
 The same form takes the place of an ask card's fields and its Save,
 Unlock or Set up keyring while the store takes its password ("Asking to keep a secret"),
 stands above the card's own Check again where no store is installed,

@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -41,6 +42,7 @@ import com.getinfinitary.kit.PhoneJson
 import com.getinfinitary.kit.PhoneKeptMacs
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneProjectsPage
+import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneRequest
 import com.getinfinitary.kit.PhoneRuleAction
 import com.getinfinitary.kit.PhoneRunbooksPage
@@ -329,7 +331,8 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         }
         val secrets = PhoneSecrets(home, "Pixel", keys, scope)
         runBlocking { secrets.read() }
-        inReach(StandInComputer(), dark = dark, secrets = secrets)
+        val computer = StandInComputer()
+        val session = inReach(computer, dark = dark, secrets = secrets)
         compose.onNodeWithTag("keyring-notice").assertDoesNotExist()
         compose.onNodeWithTag("settings-button").performClick()
         compose.onNodeWithTag("settings-side-phone").performClick()
@@ -340,6 +343,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         picture("keyring-install-line-$look")
 
         // Once the line ran there, Check again reads what the store needs next.
+        val noStore = store
         store = """{"state":"locked","takesPassword":true,"restart":"start-1"}"""
         availability = "locked"
         compose.onNodeWithTag("keyring-check-again").performScrollTo().performClick()
@@ -347,6 +351,15 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         compose.onNodeWithTag("keyring-send").assertIsNotEnabled()
         compose.onNodeWithTag("keyring-check-again").assertDoesNotExist()
         picture("keyring-locked-$look")
+
+        // Out of reach, a read fails and takes the page away, so Check again is off until the computer is back.
+        store = noStore
+        runBlocking { secrets.read() }
+        until { compose.onAllNodesWithTag("keyring-check-again").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("keyring-check-again").assertIsEnabled()
+        computer.inbox.close()
+        until { session.reach.value != PhoneReach.InReach }
+        compose.onNodeWithTag("keyring-check-again").assertIsNotEnabled()
     }
 
     @Test fun aKeyringLockedSinceTheStartOffersUnlockUnderTheMessageBox() {

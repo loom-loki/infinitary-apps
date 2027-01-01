@@ -25,11 +25,13 @@ class PhoneKeyringTest {
         override var takesKeyring = true
         var availability = "locked"
         var answer = "unlocked"
+        var outOfReach = false
         /** What reached the home and what the person was asked, in order. */
         val events = mutableListOf<String>()
         val sent = mutableListOf<JsonObject>()
 
         override suspend fun request(channel: PhoneRequest, args: List<JsonElement>): JsonElement {
+            if (outOfReach) error("out of reach")
             if (channel == PhoneRequest.`secretKeyring`) {
                 events += "send"
                 sent += args.first() as JsonObject
@@ -93,6 +95,16 @@ class PhoneKeyringTest {
             home.answer = answer
             assertEquals(words, secrets.openKeyring("typed", "") { PhoneBrowserGate.Answer.Yes })
         }
+    }
+
+    /** The connection drops before the password's answer: the page stays, with what it last read, to say so. */
+    @Test fun aSendThatNeverArrivedKeepsThePage() = runTest {
+        val home = Home(mapOf("state" to "locked", "takesPassword" to true))
+        val secrets = secrets(home)
+        home.outOfReach = true
+        assertNotNull(secrets.openKeyring("typed", "") { PhoneBrowserGate.Answer.Yes })
+        assertTrue(secrets.showsApprovals)
+        assertEquals("locked", secrets.approvals.value?.store?.state)
     }
 
     /** The page shows wherever the store needs something, and an older computer whose storage is locked names the update. */
