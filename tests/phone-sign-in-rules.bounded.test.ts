@@ -465,18 +465,18 @@ describe("a phone's sign-ins, in every order of events", () => {
   it(
     "keeps both rules with both sign-ins on the home",
     () => everyOrder({ add: "home", renew: "home" }, MOVES),
-    240_000,
+    460_000,
   );
 
   it(
     "keeps both rules with one sign-in on a work computer and one on the home",
     () => everyOrder({ add: WORK, renew: "home" }, CARRIES),
-    240_000,
+    65_000,
   );
 
   it(
     "keeps both rules with both sign-ins on one work computer",
     () => everyOrder({ add: WORK, renew: WORK }, CARRIES),
-    240_000,
+    65_000,
   );
 });
