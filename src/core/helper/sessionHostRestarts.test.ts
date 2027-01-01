@@ -685,7 +685,7 @@ describe("a conversation held on a computer that runs work", () => {
     const ended: string[] = [];
     let close = async (task: string) => void ended.push(task);
     const at = await placed({
-      copies: true,
+      copies: { discard: async () => {} },
       environments: {
         open: () => Promise.reject(new Error("no task here runs in one")),
         refusal: async () => undefined,
@@ -693,6 +693,7 @@ describe("a conversation held on a computer that runs work", () => {
         close: (task) => close(task),
       },
     });
+    mkdirSync(join(at.dataDir, "worktrees", TASK), { recursive: true });
     await at.open();
     await at.order("inf:session:close", [{ orderId: "close:1", task: TASK }]);
     expect(ended).toEqual([]);
