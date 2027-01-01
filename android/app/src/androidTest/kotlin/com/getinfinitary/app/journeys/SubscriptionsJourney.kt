@@ -1,7 +1,11 @@
 package com.getinfinitary.app.journeys
 
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.json.JSONObject
@@ -37,18 +41,19 @@ class SubscriptionsJourney : SecretsJourney() {
         val box = requireVisible(By.res("message-input"), "the message box")
         assertEquals("Connect a subscription first", box.hint)
         assertFalse("The box takes nothing before there is a subscription to answer", box.isEnabled)
-        for (provider in listOf(CODEX, CLAUDE, GROK)) requireVisible(choice(provider), provider)
+        for (provider in listOf(CODEX, CLAUDE, GROK)) scrolledTo(choice(provider), provider)
+        scrolledTo(By.res("connect-title"), "Home's heading")
         looks("subscriptions-home", "connect-title")
 
         // No screen lock: the phone refuses before anything is asked of the computer.
-        tap(choice(CODEX))
+        choose(CODEX)
         says("sign-in-problem", "Set a passcode on this phone or tablet first.")
         assertEquals(emptyList<String>(), asked())
         picture("subscriptions-no-lock")
         closeSteps()
 
         setScreenLock()
-        tap(choice(CODEX))
+        choose(CODEX)
         cancelScreenLock()
         says("sign-in-problem", "Not confirmed. Nothing was changed.")
         assertEquals(emptyList<String>(), asked())
@@ -74,11 +79,11 @@ class SubscriptionsJourney : SecretsJourney() {
      */
     private fun firstSubscription() {
         home("sign-ins-short-code")
-        tap(choice(GROK))
+        choose(GROK)
         confirm()
         says("sign-in-code", "WXYZ-7731")
         says("sign-in-problem", "The code expired.")
-        requireVisible(By.res("sign-in-retry").hasDescendant(By.text("Get a new code")), "a way to a new code")
+        scrolledTo(By.res("sign-in-retry").hasDescendant(By.text("Get a new code")), "a way to a new code")
         picture("subscriptions-code-expired")
 
         // The page its code is typed on opens over the app, with the code copied. Nothing answers at this one.
@@ -90,11 +95,11 @@ class SubscriptionsJourney : SecretsJourney() {
         returnToApp()
         says("sign-in-code", "WXYZ-7731")
         home("sign-ins-refuse")
-        requireVisible(By.res("sign-in-problem"), "that the sign-in was refused", 20_000)
+        scrolledTo(By.res("sign-in-problem"), "that the sign-in was refused", 20_000)
         assertFalse("A refused code is gone", exists(By.res("sign-in-code")))
         closeSteps()
 
-        tap(choice(CODEX))
+        choose(CODEX)
         confirm()
         says("sign-in-code", "PHNE-4821")
         press("cancel")
@@ -104,10 +109,10 @@ class SubscriptionsJourney : SecretsJourney() {
         assertEquals("A sign-in left with Cancel adds nothing", emptyList<String>(), providers())
         closeSteps()
 
-        tap(choice(CODEX))
+        choose(CODEX)
         confirm()
         says("sign-in-code", "PHNE-4821")
-        requireVisible(By.textStartsWith("Waiting for openai.com"), "what the sign-in waits for")
+        scrolledTo(By.textStartsWith("Waiting for openai.com"), "what the sign-in waits for")
         says("sign-in-foot", "Test Mac mini finishes the sign-in and keeps it. This phone keeps nothing.")
         looks("subscriptions-code", "sign-in-code")
         home("offline")
@@ -133,7 +138,7 @@ class SubscriptionsJourney : SecretsJourney() {
     private fun claudeAndKeys() {
         openIntelligence()
         addAnother("google-antigravity")
-        requireVisible(By.res("sign-in-command"), "the line to run for Antigravity", 20_000)
+        scrolledTo(By.res("sign-in-command"), "the line to run for Antigravity", 20_000)
         picture("subscriptions-antigravity")
         closeSteps()
 
@@ -142,18 +147,18 @@ class SubscriptionsJourney : SecretsJourney() {
         picture("subscriptions-claude-install")
         home("sign-ins-nobody-logged-in")
         press("install")
-        requireVisible(By.res("sign-in-go"), "Continue, once Claude Code is there", 60_000)
+        scrolledTo(By.res("sign-in-go"), "Continue, once Claude Code is there", 60_000)
         press("go")
         confirm()
         says("sign-in-problem", "Nobody is logged in to that Mac, so macOS keeps its keychain locked.", 30_000)
-        requireVisible(By.res("sign-in-another"), "a way to another subscription")
+        scrolledTo(By.res("sign-in-another"), "a way to another subscription")
         looks("subscriptions-claude-locked", "sign-in-problem")
 
         home("sign-ins-logged-in")
         press("retry")
         confirm()
-        requireVisible(By.res("sign-in-field"), "the field Claude's code goes in", 30_000)
-        requireVisible(By.res("sign-in-open"), "Claude's page")
+        scrolledTo(By.res("sign-in-field"), "the field Claude's code goes in", 30_000)
+        scrolledTo(By.res("sign-in-open"), "Claude's page")
         looks("subscriptions-claude-code", "sign-in-field")
         enter("phone-claude-code#state")
         connected()
@@ -161,7 +166,7 @@ class SubscriptionsJourney : SecretsJourney() {
 
         addAnother(OPENROUTER)
         confirm()
-        requireVisible(By.res("sign-in-field"), "the field the key goes in", 20_000)
+        scrolledTo(By.res("sign-in-field"), "the field the key goes in", 20_000)
         picture("subscriptions-key")
         enter("invented-phone-key")
         connected()
@@ -181,17 +186,17 @@ class SubscriptionsJourney : SecretsJourney() {
         enter("Side project")
         says("sign-in-title", "Side project", 20_000)
         press("pause")
-        requireVisible(By.res("sign-in-resume"), "Resume, once paused", 20_000)
+        scrolledTo(By.res("sign-in-resume"), "Resume, once paused", 20_000)
         assertEquals("Side project", account(OPENROUTER)?.getString("label"))
         assertEquals(false, account(OPENROUTER)?.getBoolean("enabled"))
         press("resume")
-        requireVisible(By.res("sign-in-pause"), "Pause, once resumed", 20_000)
+        scrolledTo(By.res("sign-in-pause"), "Pause, once resumed", 20_000)
         assertEquals(true, account(OPENROUTER)?.getBoolean("enabled"))
         closeSteps()
 
         openAccount(CLAUDE)
         press("remove")
-        requireVisible(By.res("sign-in-remove-yes"), "the question before disconnecting")
+        scrolledTo(By.res("sign-in-remove-yes"), "the question before disconnecting")
         picture("subscriptions-remove")
         press("remove-yes")
         confirm()
@@ -220,21 +225,53 @@ class SubscriptionsJourney : SecretsJourney() {
         press("done")
     }
 
+    /**
+     * A part of Home's first choices or of the step shown, scrolled to as a person scrolls: on a small phone either can
+     * run past the screen, and a row below its view still reads as on screen, where a tap would land on what covers it.
+     */
+    private fun scrolledTo(selector: BySelector, why: String, timeout: Long = WAIT_MS): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        var forward = true
+        do {
+            val view = scroller()
+            val frame = view?.let { node -> Rect().also(node::getBoundsInScreen) }
+            val found = waitFor(selector, 500)
+            val place = runCatching { found?.visibleBounds }.getOrNull()
+            if (found != null && place != null && (frame == null || frame.contains(place.centerX(), place.centerY()))) return found
+            if (view != null && !CardNodes.scroll(view, forward)) forward = !forward
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("Never showed: $why\n${dump()}")
+    }
+
+    private fun scroller(): AccessibilityNodeInfo? {
+        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            val name = node?.viewIdResourceName.orEmpty()
+            if (name.startsWith("sign-in-step-") || name == "connect-home") return node
+            return (0 until (node?.childCount ?: 0)).firstNotNullOfOrNull { find(node?.getChild(it)) }
+        }
+        // The step's sheet is a window of its own, over Home's.
+        val found = instrumentation.uiAutomation.windows.mapNotNull { find(it.root) }
+        return found.firstOrNull { it.viewIdResourceName != "connect-home" } ?: found.firstOrNull()
+    }
+
+    private fun choose(provider: String) = scrolledTo(choice(provider), provider).tapWhenStill()
+
     private fun choice(provider: String) = By.res("sign-in-choice-provider:$provider")
 
     /** The part tagged `tag` once it says `words`. */
-    private fun says(tag: String, words: String, timeout: Long = 20_000): UiObject2 = requireVisible(By.res(tag).textContains(words), "$tag saying \"$words\"", timeout)
+    private fun says(tag: String, words: String, timeout: Long = 20_000): UiObject2 = scrolledTo(By.res(tag).textContains(words), "$tag saying \"$words\"", timeout)
 
     private fun connected() = says("sign-in-title", "is connected on Test Mac mini.", 40_000)
 
     private fun press(id: String) {
+        scrolledTo(By.res("sign-in-$id"), id)
         waitUntilEnabled(By.res("sign-in-$id"), id)
-        tap(By.res("sign-in-$id"))
+        scrolledTo(By.res("sign-in-$id"), id).tapWhenStill()
     }
 
     /** Fills the step's field through its own set-text action, so no keyboard rises over its button. */
     private fun enter(words: String) {
-        withLatest("the step's field", find = { requireVisible(By.res("sign-in-field"), "the step's field") }) { it.text = words }
+        withLatest("the step's field", find = { scrolledTo(By.res("sign-in-field"), "the step's field") }) { it.text = words }
         press("send")
     }
 
@@ -259,7 +296,7 @@ class SubscriptionsJourney : SecretsJourney() {
             if (waitFor(By.res("sign-in-title"), 2_000) != null) return
             back()
         }
-        requireVisible(By.res("sign-in-title"), "the app, back from the provider's page")
+        scrolledTo(By.res("sign-in-title"), "the app, back from the provider's page")
     }
 
     private fun openIntelligence() {
@@ -271,25 +308,25 @@ class SubscriptionsJourney : SecretsJourney() {
     private fun addAnother(provider: String) {
         settingsReveal(By.res("intelligence-add"), "Connect another subscription", 20_000)
         tap(By.res("intelligence-add"))
-        requireVisible(By.res("sign-in-title"), "the subscriptions to pick from", 20_000)
-        if (!exists(choice(provider)) && exists(MORE)) tap(MORE)
-        reveal("sign-in-choice-provider:$provider").tapWhenStill()
+        scrolledTo(By.res("sign-in-title"), "the subscriptions to pick from", 20_000)
+        if (!exists(choice(provider))) scrolledTo(MORE, "the other subscriptions").tapWhenStill()
+        choose(provider)
     }
 
     private fun openAccount(provider: String) {
         val row = "intelligence-account-${account(provider)?.getString("id")}"
         settingsReveal(By.res(row), "the $provider account", 20_000)
         tap(By.res(row))
-        requireVisible(By.res("sign-in-remove"), "what this phone may do with it", 20_000)
+        scrolledTo(By.res("sign-in-remove"), "what this phone may do with it", 20_000)
     }
 
     private fun looks(name: String, tag: String) {
         picture(name)
         night(true)
-        requireVisible(By.res(tag), "$tag in dark", 20_000)
+        scrolledTo(By.res(tag), "$tag in dark", 20_000)
         picture("$name-dark")
         night(false)
-        requireVisible(By.res(tag), "$tag back in light", 20_000)
+        scrolledTo(By.res(tag), "$tag back in light", 20_000)
     }
 
     private fun asked(): List<String> = home("sign-ins-state", method = "GET").getJSONArray("asked").strings()

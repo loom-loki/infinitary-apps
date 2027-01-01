@@ -82,6 +82,7 @@ import {
 } from "./oneActiveGroup";
 import { communityPage } from "./phoneCommunityPage";
 import { signInHomePage, signInPage } from "./phoneSignIn";
+import "./phoneUrl";
 import { projectAccountNames } from "./projectAccountsWords";
 import { PROJECT_COST_WORDS } from "./projectCostWords";
 import { projectEntries } from "./projectGroups";
