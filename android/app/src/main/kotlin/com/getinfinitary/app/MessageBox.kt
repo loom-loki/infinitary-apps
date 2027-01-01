@@ -87,6 +87,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -449,7 +450,7 @@ fun MessageBox(
                         modifier = (if (canChange) Modifier.contentReceiver { takePictures(it, ::addPhotos) } else Modifier)
                             .fillMaxWidth().focusRequester(input).testTag("message-input")
                             // The field covers the words behind it, and a field that takes nothing says why.
-                            .then(if (connectFirst == null) Modifier else Modifier.semantics { contentDescription = connectFirst })
+                            .then(if (connectFirst == null) Modifier else Modifier.semantics { hintText = connectFirst })
                             .tabLeavesField().stylusField(LocalStylus.current)
                             .onFocusChanged { focused = it.isFocused }
                             .onPreviewKeyEvent { event ->
