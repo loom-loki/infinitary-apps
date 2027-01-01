@@ -268,6 +268,25 @@ describe.skipIf(process.platform === "win32")("a task's container", () => {
     expect([...computer.containers.keys()]).toEqual([stays]);
   });
 
+  // INF-25099: the "same clean-up" as the other places. A test's computer never offers what a start needs.
+  it("cleans Lima's machines wherever Lima answers, and counts on it no longer only while a machine is left", async () => {
+    await environments().open(task("closed"));
+    const record = join(root, "state", "limactl", "workenv-one");
+    mkdirSync(record, { recursive: true });
+    writeFileSync(join(record, "machine"), "workenv-owner-one");
+    const gone = environments({
+      hostOf: () => {
+        throw new Error("limactl is not installed");
+      },
+    });
+    expect(await gone.sweep(() => false)).toEqual(["lima"]);
+    expect(computer.containers.size).toBe(1);
+    expect(await environments().sweep(() => false)).toEqual([]);
+    expect(computer.containers.size).toBe(0);
+    writeFileSync(join(record, "destroyed"), "");
+    expect(await gone.sweep(() => false)).toEqual([]);
+  });
+
   // INF-18976's check run: Podman's answer left a store in a fresh home folder at every start.
   it("asks no runtime at a start on a computer whose tasks have used none", async () => {
     const asked: string[] = [];

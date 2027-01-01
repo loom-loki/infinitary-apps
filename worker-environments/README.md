@@ -499,9 +499,9 @@ The driver never changes, stops or deletes a machine or an image it did not make
 ### Lima's virtual machines
 
 [`drivers/lima`](drivers/lima/main.ts) drives the `limactl` command line on a Linux computer with KVM, for Linux guests.
-It needs Node 24 and no package, Lima 2.0 or later, QEMU with its network boot files, an account that may use `/dev/kvm`, and a disk image with cloud-init, `sudo` and `ip`, as Ubuntu's own have.
+It needs Node 24 and no package, Lima 2.1 or later, QEMU with its network boot files, an account that may use `/dev/kvm`, and a disk image with cloud-init, `sudo` and `ip`, as Ubuntu's own have.
 
-| | Lima 2.0 and later |
+| | Lima 2.1 and later |
 | --- | --- |
 | Isolation | `vm` |
 | Workspace | `inside` |
@@ -511,6 +511,7 @@ It needs Node 24 and no package, Lima 2.0 or later, QEMU with its network boot f
 
 `vmImage` is the https address of a disk image, and nothing on the computer.
 A guest that names no size gets 2 processors and 4096 MiB.
+Listing and deleting machines needs neither KVM nor QEMU.
 Commands run as the guest's own user, whose `sudo` asks no password.
 The machine's name holds a digest of its owner, and the driver's folder for the id holds the rest.
 A guest is kept from the computer's own loopback ports by rules inside it, which its root can remove.

@@ -13,6 +13,7 @@ import {
 } from "@shared/runsIn";
 import type { Account } from "../../../worker-environments/drivers/cloud/driver.ts";
 import { Questions } from "../../../worker-environments/drivers/container/runtimes.ts";
+import { holdsMachines } from "../../../worker-environments/drivers/lima/lima.ts";
 import { carryServices } from "../../../worker-environments/lib/carry.ts";
 import type { Exec, ExecValues } from "../../../worker-environments/lib/client.ts";
 import { type Start, scriptInside } from "../../../worker-environments/lib/files.ts";
@@ -48,7 +49,7 @@ import { newEnvironmentId, taskOfEnvironment } from "./environmentId";
 import { gitCarrier } from "./gitCarrier";
 import { projectBase } from "./projectBase";
 import { RELAY_MISSING, RelayInside } from "./relayInside";
-import { runtimeFact, runtimeRefusal } from "./runtimeFacts";
+import { answered, runtimeFact, runtimeRefusal } from "./runtimeFacts";
 import { TaskFiles } from "./taskFiles";
 
 /** What holds an environment: a container runtime of this computer, or one account at a cloud provider. */
@@ -941,8 +942,9 @@ export class TaskEnvironments {
    * runtime did not answer its close. `isOpen` is asked for each one just
    * before, so a task that opens meanwhile keeps its own. A runtime no task
    * here has used is not asked: Podman's first answer makes a store of its own
-   * in the person's home folder. Answers with the runtimes that did not say
-   * what they hold; one no longer installed holds nothing.
+   * in the person's home folder. Answers with the runtimes that may still hold
+   * some: one that did not say, and Lima once it is not there to ask while a
+   * record of its machines remains. Another that is not installed holds nothing.
    */
   async sweep(isOpen: (taskId: string) => boolean): Promise<EnvironmentKind[]> {
     const unanswered: EnvironmentKind[] = [];
@@ -974,10 +976,16 @@ export class TaskEnvironments {
       const { command } = PROGRAMS[runtime];
       if (asked.has(command)) continue;
       asked.add(command);
-      if (!(await pathExists(join(stateDir, command)))) continue;
-      const { state } = await this.fact(runtime);
+      const records = join(stateDir, command);
+      if (!(await pathExists(records))) continue;
+      // Lima lists and deletes machines without KVM or QEMU, which only a start needs.
+      const lists = async () => this.#newHost(runtime).list();
+      const state =
+        runtime === "lima"
+          ? await answered(lists, () => "stopped")
+          : (await this.fact(runtime)).state;
       // Lima's machines stay on the disk, and can run on, when it is no longer there to ask.
-      if (state === "stopped" || (runtime === "lima" && state !== "ready"))
+      if (state === "stopped" && (runtime !== "lima" || (await holdsMachines(records))))
         unanswered.push(runtime);
       if (state === "ready") await clean({ runtime });
     }

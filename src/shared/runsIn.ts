@@ -75,7 +75,7 @@ export const runtimeFactSchema = z.object({
    * `stopped`: installed, and its engine or service does not answer.
    * `needs-kvm`: the computer does not offer its processor's virtual machines.
    * `needs-access`: it offers them, and not to the person's account.
-   * `needs-qemu`: Lima is there without the program its machines run in.
+   * `needs-qemu`: the program Lima's machines run in is missing.
    * `unsupported`: a computer it cannot run on.
    */
   state: z.enum([

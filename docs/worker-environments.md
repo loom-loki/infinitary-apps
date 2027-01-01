@@ -110,10 +110,14 @@ One caller at a time makes or starts a machine, under a lock that ends with the 
 - **The computer's own ports.**
   QEMU's network hands what a guest sends to one of its addresses to the computer's loopback, where programs listen that trust whoever reaches them, and has no setting against it.
   So the guest's own routing refuses those addresses, but for its name server, its SSH answers and its address's renewal.
-  The driver tests that after every start, and opens no machine where it does not hold.
+  The driver adds the rules whether or not the guest has a route there yet, tests after every start that they are there and hold, and opens no machine where they do not.
   The crewmate's user may become root inside, as in a cloud's own machine, and root can take the rule away: it stops what reaches there by mistake, and is no wall against a program set on it.
 - **KVM.**
   Lima would start a machine without it too, many times slower, so the driver refuses first.
+  Listing and deleting need neither KVM nor QEMU, so clean-up asks for neither.
+  Once Lima itself is gone, its machines count as left behind only while a record is of one nobody destroyed (`holdsMachines`).
+- **Lima 2.1 or newer.**
+  Lima 2.0 answers a command sent to a stopped machine with success and runs nothing.
 - **Never `network: none`, pause or a lease**, which the driver does not claim.
 
 

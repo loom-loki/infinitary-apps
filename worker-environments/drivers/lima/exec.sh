@@ -87,7 +87,7 @@ WORKENV_CODE=$?
 
 # Any other code can be the command's own or Lima's, so ask whether the guest still answers.
 [ ! -e "$WORKENV_KEPT/destroyed" ] || refused id "this environment was destroyed"
-if inside /bin/true </dev/null >/dev/null 2>&1; then exit "$WORKENV_CODE"; fi
+if inside /bin/sh -c : </dev/null >/dev/null 2>&1; then exit "$WORKENV_CODE"; fi
 WORKENV_ABOUT=$("$WORKENV_RUNTIME" list --format '{{.Status}}' "$WORKENV_MACHINE" 2>&1 </dev/null)
 case $WORKENV_ABOUT in
   *'unmatched instances'*) refused id "no such environment" ;;

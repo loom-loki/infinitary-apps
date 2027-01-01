@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContainerDriver, OWNER } from "../../worker-environments/drivers/container/driver.ts";
@@ -19,11 +19,14 @@ import { scratchDir } from "../helpers/scratchDirs";
  * kit holds the rest against real guests.
  */
 
+const kvm = vi.hoisted(() => ({ open: true }));
 // No test may depend on whether the computer that runs it offers KVM.
 vi.mock("node:fs/promises", async (original) => {
   const real = await original<typeof import("node:fs/promises")>();
-  const access: typeof real.access = async (path, mode) =>
-    path === "/dev/kvm" ? undefined : real.access(path, mode);
+  const access: typeof real.access = async (path, mode) => {
+    if (path !== "/dev/kvm") return real.access(path, mode);
+    if (!kvm.open) throw new Error("no KVM");
+  };
   return { ...real, access };
 });
 
@@ -74,9 +77,18 @@ esac
 
 /** The guest's own network: closed by the rules, unless they do not hold. Never this computer's. */
 const IP = `#!/bin/sh
+family=4
+[ "$1" != -6 ] || { family=6; shift; }
+rules=$FAKE_LIMA/rules-$family
 case "$*" in
-  *"route get"*) [ ! -e "$FAKE_LIMA/closed" ] || [ -e "$FAKE_LIMA/rules-do-not-hold" ] ;;
-  *"rule add"*prohibit*) : >"$FAKE_LIMA/closed" ;;
+  "route get"*) [ ! -e "$FAKE_LIMA/no-route-$family" ] && { [ ! -s "$rules" ] || [ -e "$FAKE_LIMA/rules-do-not-hold" ]; } ;;
+  "rule add"*)
+    [ ! -e "$FAKE_LIMA/takes-no-rule-$family" ] || exit 2
+    pref=$4
+    shift 4
+    printf '%s:\\tfrom all %s\\n' "$pref" "$*" >>"$rules"
+    ;;
+  rule) cat "$rules" ;;
 esac
 `;
 const SUDO = `#!/bin/sh
@@ -127,6 +139,7 @@ const driven = (
 };
 
 beforeEach(() => {
+  kvm.open = true;
   root = scratchDir("lima-");
   mkdirSync(join(root, "bin"));
   mkdirSync(join(root, "machines"));
@@ -221,6 +234,35 @@ describe.skipIf(process.platform === "win32")("the Lima driver", () => {
     expect(await driver.create("one", spec("mine"))).toMatchObject({ state: "ready" });
   });
 
+  it("counts no address as closed for want of a route, which the guest can learn later", async () => {
+    for (const family of [4, 6]) set(`no-route-${family}`);
+    await driver.create("one", spec("mine"));
+    expect(readFileSync(join(root, "rules-4"), "utf8")).toMatch(/to 192\.168\.5\.0\/24 prohibit/);
+    expect(readFileSync(join(root, "rules-6"), "utf8")).toMatch(/to fec0::\/64 prohibit/);
+    for (const family of existsSync("/proc/net/if_inet6") ? [4, 6] : [4]) {
+      rmSync(join(root, `rules-${family}`));
+      set(`takes-no-rule-${family}`);
+      expect(await refusal(driver.create(`two-${family}`, spec("mine")))).toMatchObject({
+        message: expect.stringContaining("this computer's own ports"),
+      });
+      set(`takes-no-rule-${family}`, false);
+    }
+  });
+
+  it("asks for KVM only to make or start a machine, and destroys one without it", async () => {
+    await driver.create("one", spec("mine"));
+    kvm.open = false;
+    // As after the app's restart.
+    const again = driven();
+    expect(await again.initialize()).toMatchObject({ isolation: "vm" });
+    expect(await refusal(again.create("two", spec("mine")))).toMatchObject({
+      message: expect.stringContaining("KVM"),
+    });
+    expect(machines()).toHaveLength(1);
+    await again.destroy("one", "mine");
+    expect(machines()).toEqual([]);
+  });
+
   // A hosted Linux runner's real guest, cut off right after its first boot, had empty SSH keys.
   it("says a machine is ready only once what its first boot wrote is on its disk", async () => {
     await driver.create("one", spec("mine"));
@@ -271,9 +313,14 @@ describe.skipIf(process.platform === "win32")("the Lima driver", () => {
     },
   );
 
-  it("refuses a Lima from before 2.0 for good, which a person has to replace", async () => {
-    writeFileSync(join(root, "version"), "limactl version 1.2.1\n");
-    expect(await refusal(new Lima(root, OWNER).host())).toMatchObject({ retry: false });
+  // Lima 2.0.3 exits 0 for a command sent to a stopped machine, and runs nothing.
+  it("refuses a Lima from before 2.1 for good, which a person has to replace", async () => {
+    for (const version of ["1.2.1", "2.0.3", "2.1.0", "3.0.0"]) {
+      writeFileSync(join(root, "version"), `limactl version ${version}\n`);
+      const said = await refusal(new Lima(root, OWNER).host());
+      if (version < "2.1") expect(said, version).toMatchObject({ retry: false });
+      else expect(said, version).toBeUndefined();
+    }
   });
 
   // INF-20896: no such process outlives the app.

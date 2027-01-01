@@ -19,8 +19,8 @@ import {
   type Size,
 } from "../container/runtimes.ts";
 
-/** The first Lima whose plain machines and JSON answers are as this driver reads them. */
-const LIMA_FROM = 2;
+/** The first Lima that fails a command sent to a stopped machine: 2.0 runs nothing and says it passed. */
+const LIMA_FROM = [2, 1] as const;
 const KVM = "/dev/kvm";
 const ANSWER_MS = 300_000;
 const ANSWER_ONCE_MS = 15_000;
@@ -41,22 +41,25 @@ const ARCHES = { amd64: "x86_64", arm64: "aarch64" } as const;
  * computer's loopback, where programs listen that trust whoever can reach
  * them, and has no setting against it. So the guest itself sends nothing
  * there but questions to the name server, the answers of its SSH server and
- * the renewal of its address. Each start checks that it holds.
+ * the renewal of its address. Each start checks that it holds, and for the
+ * rules themselves, since a route the guest has not learned yet also fails.
  */
 const CLOSE_LOOPBACK = `
 close_loopback() {
   command -v ip >/dev/null || return 1
-  if ip route get 192.168.5.2 >/dev/null 2>&1; then
+  {
     ip rule add pref 10 to 192.168.5.3 lookup main
     ip rule add pref 11 to 192.168.5.0/24 ipproto tcp sport 22 lookup main
     ip rule add pref 12 to 192.168.5.0/24 ipproto udp dport 67 lookup main
     ip rule add pref 13 to 192.168.5.0/24 prohibit
-  fi
-  if ip -6 route get fec0::2 >/dev/null 2>&1; then
     ip -6 rule add pref 10 to fec0::3 lookup main
     ip -6 rule add pref 13 to fec0::/64 prohibit
-  fi
-  ! ip route get 192.168.5.2 >/dev/null 2>&1 && ! ip -6 route get fec0::2 >/dev/null 2>&1
+  } 2>/dev/null
+  ip rule | grep -q '^13:.* 192.168.5.0/24 .*prohibit' || return 1
+  ! ip route get 192.168.5.2 >/dev/null 2>&1 || return 1
+  # A guest without IPv6 has no such way.
+  [ -e /proc/net/if_inet6 ] || return 0
+  ip -6 rule | grep -q '^13:.* fec0::/64 .*prohibit' && ! ip -6 route get fec0::2 >/dev/null 2>&1
 }
 `;
 
@@ -199,11 +202,10 @@ export class Lima implements Runtime {
     const guests = arch() === "x64" ? "amd64" : arch();
     if (process.platform !== "linux" || (guests !== "amd64" && guests !== "arm64"))
       throw providerFailed("Lima's machines need a Linux computer here", false);
-    await refuseNoKvm();
     const said = await call("limactl", ["--version"], this.#env, this.#questions);
     if (said.code !== 0) throw providerFailed(`limactl --version: ${saidBy(said.stderr)}`, false);
     if (!takesVersion(said.stdout))
-      throw providerFailed(`this needs Lima ${LIMA_FROM}.0 or newer`, false);
+      throw providerFailed(`this needs Lima ${LIMA_FROM.join(".")} or newer`, false);
     return {
       arch: guests,
       cpus: availableParallelism(),
@@ -255,6 +257,7 @@ export class Lima implements Runtime {
     const { name, image, labels, env } = container;
     // Lima also takes a path on this computer and its own templates, which can hold commands it runs here.
     if (!isImage(image)) throw refused("base.vmImage", "it is not an https address of a disk");
+    await refuseNoKvm();
     // Written first: a machine made just before the driver ends is still found.
     await this.#write(name, "kept", JSON.stringify(labels));
     await this.#write(name, "workspace", env.WORKENV_WORKSPACE ?? "/");
@@ -371,7 +374,7 @@ export class Lima implements Runtime {
   async #answers(machine: string): Promise<void> {
     const until = Date.now() + ANSWER_MS;
     while (Date.now() < until) {
-      const said = await this.#inside(machine, ["/bin/true"], ANSWER_ONCE_MS);
+      const said = await this.#inside(machine, ["/bin/sh", "-c", ":"], ANSWER_ONCE_MS);
       if (said.code === 0) return;
       if ((await this.#get(machine))?.status !== "Running")
         throw providerFailed("the machine is not running", true);
@@ -412,7 +415,18 @@ async function refuseNoKvm(): Promise<void> {
 
 /** Whether Lima's answer to `--version` names one this driver works with. */
 export function takesVersion(said: string): boolean {
-  return Number(/(\d+)\.\d+/.exec(said)?.[1]) >= LIMA_FROM;
+  const [, major, minor] = (/(\d+)\.(\d+)/.exec(said) ?? []).map(Number);
+  if (major === undefined || minor === undefined) return false;
+  return major === LIMA_FROM[0] ? minor >= LIMA_FROM[1] : major > LIMA_FROM[0];
+}
+
+/** Whether a record in the ledger's folder is of a machine nobody has destroyed, read without Lima. */
+export async function holdsMachines(folder: string): Promise<boolean> {
+  for (const name of await readdirOrNone(folder)) {
+    const files = await readdirOrNone(join(folder, name));
+    if (files.includes("machine") && !files.includes("destroyed")) return true;
+  }
+  return false;
 }
 
 /** The one shape a project can name a guest's disk by: an address, never anything on this computer. */
@@ -430,7 +444,7 @@ function machinesIn(text: string): Machine[] {
 
 function readdirOrNone(folder: string): Promise<string[]> {
   return readdir(folder).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") return [];
+    if (error.code === "ENOENT" || error.code === "ENOTDIR") return [];
     throw error;
   });
 }

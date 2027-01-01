@@ -55,7 +55,7 @@ export async function runtimeFact(
 }
 
 /** How a runtime's program took a question: `ready` for an answer, and for none in time `stopped`. */
-async function answered<Failed extends RuntimeFact["state"]>(
+export async function answered<Failed extends RuntimeFact["state"]>(
   ask: () => Promise<unknown>,
   failed: (error: unknown) => Failed,
 ): Promise<"ready" | "stopped" | Failed> {

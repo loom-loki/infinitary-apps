@@ -1,6 +1,9 @@
 import { constants } from "node:fs";
 import { access } from "node:fs/promises";
+import { userInfo } from "node:os";
 import type { RuntimeFact } from "@shared/runsIn";
+import { tssUserSchema } from "@shared/secretSeal";
+import { shellWord } from "../devices/shellWord";
 import { onSearchPath } from "../userBin";
 
 /** What decides whether a computer can hold Lima's machines, read before Lima itself is asked. */
@@ -9,6 +12,8 @@ export type LimaLook = {
   /** The processor, as Node names it. */
   processor: string;
   kvm: "none" | "closed" | "open";
+  /** The account the crew runs as, which need not be the one of whoever is its administrator. */
+  account: string;
   /** The programs on its search path. */
   has: (program: string) => boolean;
 };
@@ -48,8 +53,9 @@ const INSTALLS: Readonly<Record<string, string>> = {
 };
 /** For a system whose package manager is none of these. */
 const QEMU_PAGE = "https://www.qemu.org/download/#linux";
-// i18n-exempt: a command
-const JOINS_KVM = 'sudo usermod -aG kvm "$USER"';
+const joinsKvm = (account: string) =>
+  // i18n-exempt: a command
+  `sudo usermod -aG kvm ${tssUserSchema.safeParse(account).success ? account : shellWord(account)}`;
 const LIMA = "2.3.2";
 
 /** What stands between this computer and Lima's machines, or `ready` where only Lima itself is left to ask. */
@@ -57,12 +63,13 @@ export function limaFact({
   platform,
   processor,
   kvm,
+  account,
   has,
 }: LimaLook): Omit<RuntimeFact, "runtime"> {
   const of = PROCESSORS[processor];
   if (platform !== "linux" || !of) return { state: "unsupported" };
   if (kvm === "none") return { state: "needs-kvm" };
-  if (kvm === "closed") return { state: "needs-access", command: JOINS_KVM };
+  if (kvm === "closed") return { state: "needs-access", command: joinsKvm(account) };
   if (!has(of.qemu) || !has("qemu-img")) {
     const manager = Object.keys(INSTALLS).find(has);
     const command = manager ? `${INSTALLS[manager]} ${of.packages[manager]}` : QEMU_PAGE;
@@ -91,8 +98,18 @@ export async function limaLook(
     platform,
     processor,
     kvm: await kvmHere(),
+    account: accountHere(env),
     has: (program) => onSearchPath(program, env, platform),
   };
+}
+
+function accountHere(env: NodeJS.ProcessEnv): string {
+  try {
+    return userInfo().username;
+  } catch {
+    // An account the system keeps no name of.
+    return env.USER ?? "";
+  }
 }
 
 const kvmHere = (): Promise<LimaLook["kvm"]> =>

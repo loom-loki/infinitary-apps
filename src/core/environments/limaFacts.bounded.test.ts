@@ -34,7 +34,7 @@ function* every(): Generator<Case> {
             for (const answer of ["answers", "too old", "fails"] as const) {
               const programs = [...tools, ...manager];
               const has = (name: string) => programs.includes(name);
-              yield { look: { platform, processor, kvm, has }, programs, answer };
+              yield { look: { platform, processor, kvm, account: "ada", has }, programs, answer };
             }
 }
 
@@ -51,7 +51,7 @@ function expected({ look, programs, answer }: Case): RuntimeFact["state"] {
 const ASKS: Record<Answer, () => Promise<unknown>> = {
   answers: async () => ({}),
   "too old": async () => {
-    throw providerFailed("this needs Lima 2.0 or newer", false);
+    throw providerFailed("this needs Lima 2.1 or newer", false);
   },
   fails: async () => {
     throw providerFailed("limactl does not answer", true);
@@ -87,6 +87,13 @@ describe("how Lima is on a computer", () => {
       const said = limaNeeds({ runtime: "lima", state, command }, "box");
       expect(said?.a).toMatchObject({ command, computer: "box" });
     }
+  });
+
+  it("names the account the crew runs as, whoever runs the step, as one word of a shell", () => {
+    const step = (account: string) =>
+      limaFact({ platform: "linux", processor: "x64", kvm: "closed", account, has: () => true });
+    expect(step("ada.l").command).toBe("sudo usermod -aG kvm ada.l");
+    expect(step("WORK\\ada $(id)").command).toBe("sudo usermod -aG kvm 'WORK\\ada $(id)'");
   });
 
   it("is never asked of Lima while something it needs is missing", () => {
