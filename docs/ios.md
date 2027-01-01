@@ -1231,6 +1231,7 @@ While Appearance is open the control holds focus and the left and right arrow ke
 It sits on the system's glass and opens at full height, since its sections do not fit half a screen.
 Leave, or Forget while out of reach, is a small button in the hairline outline at the trailing edge of the computer's own row on Your computer; its alert says what leaving costs.
 While the computer's Secrets are set up and open, This phone's side shows Secrets approvals: the Approves secret uses switch, the code to compare with the computer's card, or that this device can allow uses, and Set up approvals again in place of the switch for a damaged record.
+It shows too while a Linux computer's keyring needs something ("A keyring's password").
 The phone reads its approvals again at each Secrets change the computer announces and each time it reaches the computer, from the connection itself rather than a view's restart, which SwiftUI skips when several changes arrive in one frame: each change starts a read of its own, and only the newest read's answer is shown.
 While the keyboard is open, Done takes Settings' place in the leading slot and the Hide keyboard command (Shift-Command-K) dismisses it without sending or clearing the draft.
 A keyboard-will-show or did-show notice brings a keyboard only when its keyboard frame has height and the view holding the keyboard's focus takes text, so neither Done nor the message box's keyboard flag follow any other, and a will-hide takes it away (`onPhoneKeyboard`, `phoneKeyboardArrives`, `phoneFocusTakesText`).
@@ -2099,6 +2100,20 @@ Buttons come back once Infinitary on Studio Mac mini is updated."
 Card buttons, replies and task controls stay off.
 Every request has one connection-bound response and a bounded wait; a disconnect, timeout or unreadable mutation response leaves its outcome unconfirmed.
 The phone never queues or retries a mutation after reconnecting.
+
+### A keyring's password
+
+While a Linux computer's secret store needs its keyring unlocked or made,
+Secrets approvals shows what it needs and takes the keyring's password (`PhoneKeyringForm.swift`,
+`PhoneKeyring.swift`;
+`docs/secrets.md`,
+"From a phone").
+Face ID, Touch ID or the passcode confirms each send (`PhoneBrowserGate.ask`, the question a task's browser asks), and the fields clear once the password goes.
+The same form stands in an ask card's foot in place of its fields and its Save, and a notice under the message box opens it while the computer waits locked since its start.
+The `cards-keyring` part (`testKeyringPasswordFromPhone`) makes a keyring after a mismatch and a cancelled confirmation,
+then unlocks it from an ask card after a wrong password,
+over the test home's stand-in keyring (`tests/helpers/phoneKeyring.ts`),
+and checks that no file or card there holds a password.
 
 ### The project filter
 

@@ -547,8 +547,45 @@ export const secretActionSchema = z.discriminatedUnion("kind", [
 export const approvalDeviceIdSchema = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
 /** What a phone asks: its own enrollment and the uses waiting now. */
 export const secretApprovalsInputSchema = z.strictObject({ device: approvalDeviceIdSchema });
+/** The longest keyring password a phone's request takes, as a window's does. */
+export const KEYRING_PASSWORD_MAX = 1024;
+/**
+ * What a Linux home's own secret store needs before Secrets can open there
+ * (docs/secrets.md, "From a phone"): `checking` until its first reading,
+ * `empty` once it is open with nothing kept yet.
+ */
+export const secretStoreSchema = z.strictObject({
+  state: z.enum(["checking", "locked", "no-keyring", "no-store", "unanswered", "empty"]),
+  /** Whether a typed keyring password opens it, or makes its keyring; false for any other store. */
+  takesPassword: z.boolean(),
+  /** With `no-store`: the exact line that installs one there, where the system is one Infinitary knows. */
+  install: z.string().optional(),
+  /** That computer's Infinitary must start again after the install, since it loads the store's library as it starts. */
+  installRestarts: z.boolean().optional(),
+  /** The restart lock's id (`RestartLock`), while Secrets waits locked since that computer started. */
+  restart: z.string().optional(),
+});
+export type SecretStore = z.infer<typeof secretStoreSchema>;
+/** The keyring password a phone's owner typed and confirmed (`keyring-from-phone.md`). */
+export const secretKeyringInputSchema = z.strictObject({
+  value: z.string().min(1).max(KEYRING_PASSWORD_MAX),
+  create: z.boolean(),
+});
+export type SecretKeyringInput = z.infer<typeof secretKeyringInputSchema>;
+/** What came of it; the phone words each itself, and reads one it does not know as `unanswered`. */
+export const secretKeyringSchema = z.strictObject({
+  answer: z.enum(["unlocked", "wrong", "changed", "unanswered", "elsewhere", "restart"]),
+});
+export type SecretKeyring = z.infer<typeof secretKeyringSchema>;
+
 const secretApprovalsShape = {
   availability: secretsViewSchema.shape.availability,
+  /**
+   * What the store of a Linux home needs, for a phone that lists
+   * `keyring-from-phone`; absent where nothing is asked: storage open, a key
+   * the TPM keeps, a Mac or a Windows computer.
+   */
+  store: secretStoreSchema.optional(),
   /** The enforcing home a decision names; null until storage opens. */
   home: z.string().nullable(),
   /** This device's enrollment, with the key the computer holds for it. */

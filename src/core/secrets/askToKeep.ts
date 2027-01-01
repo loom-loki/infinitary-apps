@@ -98,6 +98,8 @@ export type AskHost = {
 export class SecretAsks {
   /** The asks waiting for the captain to keep a secret, by the asker and its id. */
   private readonly asks: SecretAskBook;
+  /** The asks whose card stands on what the store needs, so its opening draws them again. */
+  private readonly onStore = new Map<string, Standing>();
   /** Each ask's latest raise, so one that waited on the screen reading yields to a newer one. */
   private readonly raises = new Map<string, number>();
   /**
@@ -223,6 +225,21 @@ export class SecretAsks {
     await Promise.all(raised);
   }
 
+  /**
+   * The store opened, locked or gained a keyring: each card that stood on
+   * its last reading is drawn by this one. A card whose fields stand is left
+   * alone, so a value being typed is never taken away.
+   */
+  async storeChanged(): Promise<void> {
+    if (!this.onStore.size) return;
+    const now = await standing(await this.host.ready().catch(() => undefined));
+    for (const ask of this.asks.all()) {
+      const stood = this.onStore.get(ask.key);
+      if (stood && setupOf(stood) !== setupOf(now)) await this.raiseAsk(ask, now);
+      else if (stood === "locked" && now !== "locked") await this.raiseAsk(ask, now);
+    }
+  }
+
   /** A restore or Start over replaced the home: what each waiting ask replaces is read again. */
   homeReplaced(): void {
     for (const ask of this.asks.all()) void this.reaskAfterReplace(ask);
@@ -276,6 +293,8 @@ export class SecretAsks {
     const noScreen =
       (locked || setup === "no-keyring") && screen !== undefined && !(await screen());
     if (this.raises.get(ask.key) !== raise || !this.asks.get(ask.key)) return;
+    if (locked || setup) this.onStore.set(ask.key, trouble as Standing);
+    else this.onStore.delete(ask.key);
     const group = `ask-${ask.key}`;
     for (const [id, offer] of this.host.offers)
       if (offer.group === group) this.host.offers.delete(id);
@@ -390,6 +409,7 @@ export class SecretAsks {
     const ask = this.asks.drop(key);
     if (!ask) return;
     this.ended.set(key, ended);
+    this.onStore.delete(key);
     const group = `ask-${key}`;
     for (const [id, offer] of this.host.offers)
       if (offer.group === group) this.host.offers.delete(id);

@@ -1,0 +1,103 @@
+package com.getinfinitary.app.journeys
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The `cards-keyring` part (scripts/android-test-plan.ts), what the iPhone's `testKeyringPasswordFromPhone` checks: a
+ * server with no screen whose keyring was never made says so on Secrets approvals and takes a new password typed twice,
+ * only after the screen lock confirmed it; once that keyring is locked, an ask to keep a secret takes its password in
+ * place of the secret, a wrong one says so and changes nothing, and the right one brings the secret's own field back.
+ *
+ * Data: the real Secrets controller over a keyring (tests/helpers/phoneKeyring.ts), invented passwords, and the
+ * emulator's screen lock PIN for a person's. Completion: the secret is kept, the page shows its approvals switch, and no
+ * file or card holds a password.
+ */
+@RunWith(AndroidJUnit4::class)
+class CardsKeyringJourney : SecretsJourney() {
+    @Test fun keyringPasswordFromPhone() {
+        setScreenLock()
+        launchFresh()
+        join()
+        cardTitle("Your phone is reading your Mac")
+        val start = home("keyring-state", method = "GET")
+        val made = start.getString("made")
+        val wrong = start.getString("wrong")
+        assertTrue("$start", start.getBoolean("missing"))
+
+        // Making it: two that differ send nothing, and neither does a confirmation the person backs out of.
+        openPage()
+        assertEquals("The keyring on Test Mac mini is not set up yet. Secrets keeps its key there.", requireVisible(By.res("keyring-state"), "what the keyring needs", 20_000).text)
+        picture("0-keyring-not-set-up")
+        fill(made, wrong)
+        says("The two passwords differ.")
+        fill(made, made)
+        cancelScreenLock()
+        says("Not confirmed. No password was sent.")
+        assertTrue(home("keyring-state", method = "GET").getBoolean("missing"))
+        fill(made, made)
+        answerScreenLock()
+        requireVisible(By.textStartsWith("The keyring on Test Mac mini is open."), "the open keyring", 20_000)
+        assertFalse(dump(), exists(By.res("keyring-password")))
+        picture("1-keyring-made")
+        closePage()
+
+        // Locked again, the ask takes the keyring's password where its secret's field would stand.
+        assertTrue(home("keyring-lock").getBoolean("locked"))
+        val title = home("secrets-ask-keep").getString("title")
+        onCard(title, "keyring-password", "the keyring's password")
+        assertFalse(dump(), exists(By.res("secret-ask-s1")))
+        assertFalse(dump(), exists(By.text("Save secret")))
+        picture("2-keyring-on-card")
+        type(title, "keyring-password", wrong)
+        answerScreenLock()
+        revealText("That password did not unlock the keyring on Test Mac mini. Check it and try again.", timeout = 20_000)
+        assertTrue(home("keyring-state", method = "GET").getBoolean("locked"))
+        picture("3-keyring-wrong")
+        type(title, "keyring-password", made)
+        answerScreenLock()
+        type(title, "secret-ask-s1", "sk_test_invented_phone_value")
+        cardGone(title)
+        val kept = home("secrets-kept", method = "GET")
+        assertEquals("$kept", 1, kept.list("entries").size)
+
+        openPage()
+        requireVisible(By.res("approval-switch"), "Approves secret uses", 20_000)
+        assertFalse(dump(), exists(By.res("keyring-state")))
+        closePage()
+        val nowhere = home("keyring-kept-nowhere", method = "GET")
+        assertEquals("$nowhere", 0, nowhere.getInt("holding"))
+    }
+
+    /** Types a new keyring's password twice and presses Set up keyring. */
+    private fun fill(password: String, again: String) {
+        requireVisible(By.res("keyring-password"), "Keyring password", 20_000).text = password
+        requireVisible(By.res("keyring-again"), "Keyring password again").text = again
+        waitUntilEnabled(By.res("keyring-send"), "Set up keyring")
+        settingsReveal(By.res("keyring-send"), "Set up keyring").tapWhenStill()
+    }
+
+    private fun says(words: String) {
+        eventually("Never said \"$words\"", 20_000) { device.findObject(By.res("keyring-said"))?.text == words }
+    }
+
+    private fun openPage() {
+        tap(By.res("settings-button"))
+        showThisPhoneSide()
+        settingsReveal(By.res("settings-approvals"), "Settings' Secrets approvals row").tapWhenStill()
+    }
+
+    private fun closePage() {
+        repeat(3) {
+            if (!exists(By.res("settings-sheet"))) return
+            back()
+            waitForGone(By.res("settings-back"), 2_000)
+        }
+        assertTrue("Settings stayed open\n${dump()}", waitForGone(By.res("settings-sheet")))
+    }
+}

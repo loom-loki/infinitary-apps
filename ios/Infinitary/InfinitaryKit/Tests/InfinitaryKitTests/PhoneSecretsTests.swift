@@ -14,6 +14,7 @@ import Testing
     /// that key for that device, and says which key it holds for the device a phone names.
     @MainActor final class Home: SecretsHome {
         let computerName = "Studio Mac mini"
+        let homeTakesKeyring = true
         var enrolled: (device: String, key: String)?
         /// The uses waiting now, each as SecretsSettings.approvals describes it.
         var waiting: [[String: Any]] = []

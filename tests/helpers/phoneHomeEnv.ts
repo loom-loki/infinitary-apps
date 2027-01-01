@@ -11,6 +11,8 @@ export type PhoneHomeStarts = {
   call?: boolean;
   /** The real command process, without which no crewmate is given a browser (tests/helpers/phoneBrowser.ts). */
   browser?: boolean;
+  /** A Linux server with no screen and no keyring yet (`tests/helpers/phoneKeyring.ts`). */
+  keyring?: boolean;
 };
 
 /**

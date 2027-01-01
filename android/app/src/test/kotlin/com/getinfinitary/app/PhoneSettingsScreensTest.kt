@@ -306,6 +306,62 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         compose.onNodeWithTag("approval-switch").assertDoesNotExist()
     }
 
+    /**
+     * docs/secrets.md, "From a phone": a computer whose secret store is missing shows Secrets approvals with the line that
+     * installs one, and one that waits locked since its start offers Unlock under the message box, which opens the form.
+     * The home stand-in answers as SecretsSettings.approvals does (src/core/secrets/settings.ts).
+     */
+    @Test fun aKeyringShowsItsInstallLineAndUnlockAfterARestart() {
+        var store = """{"state":"no-store","takesPassword":false,"install":"sudo apt install gnome-keyring libsecret-1-0","installRestarts":true}"""
+        var availability = "uninitialized"
+        val home = SecretsHome { channel, _ ->
+            require(channel == PhoneRequest.`secretApprovals`) { "No answer for $channel" }
+            PhoneJson.parse("""{"availability":"$availability","offered":false,"waiting":[],"store":$store}""")
+        }
+        val keys = object : ApprovalKeys {
+            override suspend fun load(): ApprovalKey? = null
+            override suspend fun create(): ApprovalKey = error("The test offers no key")
+            override suspend fun replace(damage: ApprovalKey.Damage): ApprovalKey = error("The test offers no key")
+            override val confirmation: String get() = "your fingerprint, face or screen lock"
+        }
+        val secrets = PhoneSecrets(home, "Pixel", keys, scope)
+        runBlocking { secrets.read() }
+        inReach(StandInComputer(), secrets = secrets)
+        compose.onNodeWithTag("keyring-notice").assertDoesNotExist()
+        compose.onNodeWithTag("settings-button").performClick()
+        compose.onNodeWithTag("settings-side-phone").performClick()
+        compose.onNodeWithTag("settings-approvals").assertTextContains(PhoneMessages.`settingsSecretsStorageNoStore`()).performClick()
+        compose.onNodeWithTag("keyring-install").assertTextEquals("sudo apt install gnome-keyring libsecret-1-0")
+        compose.onNodeWithTag("keyring-password").assertDoesNotExist()
+        compose.onNodeWithTag("approval-switch").assertDoesNotExist()
+        picture("keyring-install-line")
+
+        store = """{"state":"locked","takesPassword":true,"restart":"start-1"}"""
+        availability = "locked"
+        runBlocking { secrets.read() }
+        until { compose.onAllNodesWithTag("keyring-password").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("keyring-send").assertIsNotEnabled()
+        picture("keyring-locked")
+    }
+
+    @Test fun aKeyringLockedSinceTheStartOffersUnlockUnderTheMessageBox() {
+        val home = SecretsHome { _, _ ->
+            PhoneJson.parse("""{"availability":"locked","offered":false,"waiting":[],"store":{"state":"locked","takesPassword":true,"restart":"start-1"}}""")
+        }
+        val keys = object : ApprovalKeys {
+            override suspend fun load(): ApprovalKey? = null
+            override suspend fun create(): ApprovalKey = error("The test offers no key")
+            override suspend fun replace(damage: ApprovalKey.Damage): ApprovalKey = error("The test offers no key")
+            override val confirmation: String get() = "your fingerprint, face or screen lock"
+        }
+        val secrets = PhoneSecrets(home, "Pixel", keys, scope)
+        runBlocking { secrets.read() }
+        inReach(StandInComputer(), secrets = secrets)
+        picture("keyring-notice")
+        compose.onNodeWithTag("keyring-notice-unlock").performClick()
+        compose.onNodeWithTag("keyring-password").assertExists()
+    }
+
     /** Settings, then its Appearance page. */
     private fun pictureSettings(look: String, dark: Boolean = false) {
         inReach(StandInComputer(), dark = dark, appearance = PhoneAppearance(PreferencesSaved(context)))

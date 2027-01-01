@@ -287,6 +287,18 @@ abstract class SecretsJourney : Journey() {
         return bounds.height() >= MIN_SHOWN && bounds.bottom <= device.displayHeight
     }
 
+    /**
+     * Fills the masked field, its caret placed by a press, and returns to save unless told not to. The words go in whole,
+     * as the join screen's link does, since a password keyboard can repeat what `input text` types.
+     */
+    protected fun type(card: String, tag: String, words: String, enter: Boolean = true) {
+        onCard(card, tag, "the masked field $tag").tapWhenStill()
+        eventually("The masked field never took the caret") { device.findObject(By.res(tag))?.isFocused == true }
+        device.findObject(By.res(tag)).text = words
+        eventually("The masked field never held the typed words") { device.findObject(By.res(tag))?.text?.length == words.length }
+        if (enter) device.pressEnter()
+    }
+
     protected fun waitUntilEnabled(selector: BySelector, why: String, timeout: Long = 20_000) {
         waitForShownBodyRevealed(timeout)
         reveal(selector, why)

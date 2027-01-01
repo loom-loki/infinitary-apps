@@ -87,6 +87,7 @@ import { phoneHeavyCards } from "./phoneHeavyCards";
 import { type PhoneHomeControls, phoneFaceCommand, phoneHomeKeys } from "./phoneHomeControls";
 import { type PhoneHomeStarts, setPhoneHomeEnv } from "./phoneHomeEnv";
 import { phoneHomeUpdateStandIn } from "./phoneHomeUpdate";
+import { phoneKeyring } from "./phoneKeyring";
 import {
   LAUNCH_HOME_NAME,
   MAP_PART,
@@ -191,6 +192,7 @@ export async function startPhoneHome(
   // INF-5531 piece 2: the `sql` read's query process, the core's own entry built as the app builds it. Only the
   // cards-reads part asks for it, so its controls build it there, before a card first reads the record.
   let sqlEntry: string | undefined;
+  const keyring = options.keyring ? phoneKeyring() : undefined;
   const chrome = await phoneBrowser(root, options);
   const core = await startCore({
     frameLib,
@@ -225,14 +227,10 @@ export async function startPhoneHome(
     diskDiscovery: async (paths) => new Map(paths.map((path) => [path, null])),
     // INF-1109's phone approvals: real Secrets over disposable custody; this computer's confirmation counts each ask.
     secrets: {
-      custody: disposableCustody(),
-      authentication: {
-        available: async () => phoneSecretsElsewhere.confirms,
-        confirm: async () => {
-          secretConfirms += 1;
-          return true;
-        },
-      },
+      ...(keyring?.secrets ?? { custody: disposableCustody() }),
+      authentication: phoneSecretsElsewhere.authentication(() => {
+        secretConfirms += 1;
+      }),
     },
   });
   const scene = phoneSceneFixture(core, userData, () => connection.settled());
@@ -3080,6 +3078,7 @@ export async function startPhoneHome(
             `${request.method} ${command}`,
             await controlBody(request),
           );
+          result ??= await keyring?.command(core, root, `${request.method} ${command}`);
           if (result === undefined) return { status: 404 };
       }
       return { status: 200, body: result };

@@ -1,0 +1,116 @@
+package com.getinfinitary.kit
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * The keyring password typed on the phone (docs/secrets.md, "From a phone"), as the iPhone's `PhoneKeyringTests` holds
+ * it. The rule: the phone sends the keyring password only after its owner confirmed that one request. The home stand-in
+ * answers as the home's SecretsSettings.approvals and openKeyring do (src/core/secrets/settings.ts).
+ */
+class PhoneKeyringTest {
+    @Before fun words() = EnglishWords.use()
+
+    private class Home(var store: Map<String, Any>?) : SecretsHome {
+        override val computer = "Harbor server"
+        override var takesKeyring = true
+        var availability = "locked"
+        var answer = "unlocked"
+        /** What reached the home and what the person was asked, in order. */
+        val events = mutableListOf<String>()
+        val sent = mutableListOf<JsonObject>()
+
+        override suspend fun request(channel: PhoneRequest, args: List<JsonElement>): JsonElement {
+            if (channel == PhoneRequest.`secretKeyring`) {
+                events += "send"
+                sent += args.first() as JsonObject
+                return json(mapOf("answer" to answer))
+            }
+            return json(mapOf("availability" to availability, "offered" to false, "waiting" to emptyList<Any>(), "store" to store).filterValues { it != null })
+        }
+    }
+
+    private object NoKeys : ApprovalKeys {
+        override suspend fun load(): ApprovalKey? = null
+        override suspend fun create(): ApprovalKey = error("no key is made here")
+        override suspend fun replace(damage: ApprovalKey.Damage): ApprovalKey = error("no key is made here")
+        override val confirmation = "your screen lock"
+    }
+
+    private suspend fun TestScope.secrets(home: Home) = PhoneSecrets(home, "Pixel", NoKeys, backgroundScope).also { it.read() }
+
+    /**
+     * Every reading of the store, with and without a password taken, every shape of the typed pair, and every answer to
+     * the phone's question.
+     */
+    @Test fun aPasswordIsSentOnlyAfterItsOwnerConfirmedThatRequest() = runTest {
+        var cases = 0
+        var sends = 0
+        for (state in listOf("checking", "locked", "no-keyring", "no-store", "unanswered", "empty", "a-later-state"))
+            for (takes in listOf(true, false))
+                for ((password, again) in listOf("" to "", "" to "b", "a" to "", "a" to "a", "a" to "b"))
+                    for (answer in PhoneBrowserGate.Answer.entries) {
+                        val home = Home(mapOf("state" to state, "takesPassword" to takes))
+                        val secrets = secrets(home)
+                        val reasons = mutableListOf<String>()
+                        val said = secrets.openKeyring(password, again) { home.events += "ask"; reasons += it; answer }
+                        val makes = state == "no-keyring"
+                        val asks = takes && (state == "locked" || (makes && password == again)) && password.isNotEmpty()
+                        val expected = if (!asks) emptyList() else if (answer == PhoneBrowserGate.Answer.Yes) listOf("ask", "send") else listOf("ask")
+                        val row = "$state takes=$takes '$password' '$again' $answer"
+                        assertEquals(row, expected, home.events)
+                        if (asks) assertEquals(row, listOf(if (makes) "Make a keyring on Harbor server" else "Unlock the keyring on Harbor server"), reasons)
+                        if (expected.size == 2) {
+                            assertEquals(row, password, home.sent.single()["value"].text)
+                            assertEquals(row, makes, home.sent.single()["create"].flag)
+                            assertNull(row, said)
+                            sends += 1
+                        } else if (asks) assertNotNull(row, said)
+                        cases += 1
+                    }
+        assertEquals(210, cases)
+        assertEquals(3, sends)
+    }
+
+    @Test fun eachAnswerIsSaid() = runTest {
+        val home = Home(mapOf("state" to "locked", "takesPassword" to true))
+        val secrets = secrets(home)
+        for ((answer, words) in listOf(
+            "wrong" to "That password did not unlock the keyring on Harbor server. Check it and try again.",
+            "changed" to "The keyring on Harbor server changed. Check what it needs now and try again.",
+            "a-later-answer" to "The keyring on Harbor server did not answer. Try again.",
+        )) {
+            home.answer = answer
+            assertEquals(words, secrets.openKeyring("typed", "") { PhoneBrowserGate.Answer.Yes })
+        }
+    }
+
+    /** The page shows wherever the store needs something, and an older computer whose storage is locked names the update. */
+    @Test fun thePageShowsWhatTheComputerNeeds() = runTest {
+        val home = Home(mapOf("state" to "no-store", "takesPassword" to false, "install" to "sudo apt install gnome-keyring", "installRestarts" to true))
+        home.availability = "uninitialized"
+        val secrets = secrets(home)
+        assertTrue(secrets.showsApprovals && !secrets.homeNeedsUpdate)
+        val store = secrets.approvals.value?.store
+        assertEquals("sudo apt install gnome-keyring", store?.install)
+        assertEquals("Harbor server has no secret store. Install GNOME Keyring there with this line:", store?.words("Harbor server"))
+
+        home.store = null; home.availability = "locked"; home.takesKeyring = false
+        secrets.read()
+        assertTrue(secrets.homeNeedsUpdate && secrets.showsApprovals)
+        // A computer whose TPM keeps the key reads available with nothing asked.
+        home.availability = "available"
+        secrets.read()
+        assertFalse(secrets.homeNeedsUpdate)
+        assertNull(secrets.approvals.value?.store)
+    }
+}
