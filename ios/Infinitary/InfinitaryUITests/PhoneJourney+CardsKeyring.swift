@@ -24,7 +24,6 @@ extension PhoneJourney {
         XCTAssertTrue(said.waitForPresence(timeout: 10), app.debugDescription)
         XCTAssertEqual(said.label, "The two passwords differ.")
         typeKeyring(made, again: made)
-        _ = try await home("face-unknown")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let cancel = springboard.buttons["Cancel"].firstMatch
         XCTAssertTrue(cancel.waitForPresence(timeout: 20), springboard.debugDescription)
@@ -32,7 +31,11 @@ extension PhoneJourney {
         try await says("Not confirmed. No password was sent.")
         let unsent = try await home("keyring-state", method: "GET")
         XCTAssertEqual(unsent["missing"] as? Bool, true, "\(unsent)")
+        _ = try await home("biometry-enroll")
         typeKeyring(made, again: made)
+        // The system's own question the first time Face ID is used here.
+        let permitted = springboard.alerts.buttons["OK"]
+        if permitted.waitForPresence(timeout: 5) { tapOnPhone(permitted, repeatDiscarded: false) }
         _ = try await home("face-in-view")
         let open = NSPredicate(format: "label BEGINSWITH %@", "The keyring on Test Mac mini is open.")
         XCTAssertEqual(waitForPhonePredicate(open, object: state, timeout: 20), .completed, app.debugDescription)

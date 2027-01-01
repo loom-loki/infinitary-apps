@@ -69,7 +69,7 @@ import Testing
     }
 
     /// The phone's approvals over a Keychain stand-in, as a simulator keeps them.
-    static func secrets(_ home: Home, _ keychain: ApprovalStorageTests.Keychain) -> PhoneSecrets {
+    static func secrets(_ home: any SecretsHome, _ keychain: ApprovalStorageTests.Keychain) -> PhoneSecrets {
         PhoneSecrets(home: home, loadKey: { try ApprovalKey.load(on: .simulator, from: keychain) },
                      createKey: { try ApprovalKey.create(on: .simulator, in: keychain) },
                      replaceKey: { try ApprovalKey.replace($0, on: .simulator, in: keychain) })
