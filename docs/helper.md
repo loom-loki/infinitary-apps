@@ -1480,8 +1480,10 @@ The home's own working copies and each computer's that runs work go by the same 
   and the record follows the same way (`retireClosedCopy`,
   `src/core/computers/copyClose.ts`):
   removed with a quiet note naming what was saved first,
-  or kept with the same feed line on either computer,
-  "working copy kept - its work could not be saved first;
+  or kept with a feed line by the same rule on either computer:
+  what its side refused to delete,
+  such as a file or a repository only its container holds (`Refusal`, another computer's in that computer's words),
+  else "working copy kept - its work could not be saved first;
   discard to remove it",
   or what is mounted in it,
   said once and told to the first mate (`docs/task-record.md`,

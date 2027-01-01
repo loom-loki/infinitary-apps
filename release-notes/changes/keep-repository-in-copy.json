@@ -5,7 +5,7 @@
       "kind": "fix",
       "area": "tasks",
       "title": "A repository inside a cloud sandbox is not deleted without a word",
-      "body": "A crewmate can make a Git repository of its own inside a task's working copy, or leave work in a submodule that was never pushed. When the task closed, or you removed the cloud provider's account, its sandbox was deleted with that work in it. Now the sandbox stays, and the task or Settings names the folder. Have your crew save it elsewhere and delete it from the sandbox, or discard the closed task to let it go. A container or virtual machine that holds the working copy stays the same way.",
+      "body": "A crewmate can make a Git repository of its own inside a task's working copy, or leave work in a submodule that was never pushed. When the task closed, or you removed the cloud provider's account, its sandbox was deleted with that work in it. Now the sandbox stays, and the task or Settings names the folder. Have your crew save it elsewhere and delete it from the sandbox, or discard the closed task to let it go. A sandbox that stays still stops by itself, and E2B and Agent37 delete it 14 days after that. A container or virtual machine that holds the working copy stays the same way.",
       "noPicture": "No screen changes: the task's timeline and the provider's row in Settings show one more reason in the line they already have.",
       "noDocsSite": "The docs site does not describe what keeps a sandbox after its task closes.",
       "provenance": {

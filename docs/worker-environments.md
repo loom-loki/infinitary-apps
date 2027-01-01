@@ -227,7 +227,7 @@ A task that was inside and opens again where its driver shares a folder has its 
 - **A close** runs the stops, brings the work and the folders out, and then destroys the container.
   Work that cannot be read keeps both the container and its record, and the next sweep tries again.
   So does a single file or folder that git inside has no right to read, and the close's failure names it.
-  So does a git repository in the copy, or a submodule in it, whose work comes with no reading, and the failure names its folder (`uncarriedInside`).
+  So does a git repository in the copy, or a submodule in it, whose work comes with no reading, and the failure and the closed task's timeline name its folder (`uncarriedInside`).
   What git can read is saved as at any close, but the clone stays with the container, a move to another computer waits, and only a discard lets that file or repository go.
 - **A container that stopped** holds the only copy, so it is started again (`environment/start`), never replaced.
   One that is gone is made again from the mirror, which is as new as the last app command or turn.

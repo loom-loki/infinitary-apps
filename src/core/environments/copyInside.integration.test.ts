@@ -399,6 +399,8 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
       expect(await workspace.retireTaskWorktree(copy)).toEqual({
         outcome: "kept",
         reason: expect.stringContaining(named),
+        // What the closed task's line says, in the reader's language.
+        refusal: expect.objectContaining({ a: { names: expect.any(String) } }),
       });
       // What git can read is saved all the same, as each close saves it.
       const ref = keptRefFor(TASK);

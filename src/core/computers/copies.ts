@@ -1,5 +1,7 @@
 import type { ChangeFileStat } from "@shared/changeFileStat";
 import type { UnremovedMounts } from "@shared/folderMounts";
+import type { SaidPart } from "@shared/i18n/said";
+import { SaidError } from "@shared/i18n/saidError";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { FolderHoldsMount } from "../folderMounts";
 import { checkFile } from "../knowledge/sources";
@@ -183,6 +185,9 @@ export function refuseUnkeptWork(unkept: UnmergedWork): void {
   if (holdsUnmergedWork(unkept)) throw new CopyHoldsUnkeptWork();
 }
 
+/** The app's own words as their fact, or another computer's as they came. */
+export type Refusal = SaidPart | string;
+
 export type CopyRetirement =
   /**
    * Gone, with what it held saved first when anything never merged. `left`:
@@ -190,8 +195,18 @@ export type CopyRetirement =
    * only what the task's branch held was saved.
    */
   | { outcome: "removed"; kept: KeptWork | null; left?: true }
-  /** It stays exactly as it was: its save failed, it holds work the save did not, its `mounts`, or a program is using it (`inUse`). */
-  | { outcome: "kept"; reason: string; mounts?: UnremovedMounts; inUse?: true }
+  /**
+   * It stays exactly as it was: its save failed, it holds work the save did
+   * not, its `mounts`, or a program is using it (`inUse`). `refusal` is the
+   * reason as the person reads it, where a side named what it refused for.
+   */
+  | {
+      outcome: "kept";
+      reason: string;
+      refusal?: Refusal;
+      mounts?: UnremovedMounts;
+      inUse?: true;
+    }
   /** It stays: its work has nowhere at the home to be kept (`retireCopy`'s `home`). */
   | { outcome: "nowhere"; kept: KeptWork };
 
@@ -242,7 +257,7 @@ export async function retireCopy(
       caught instanceof FolderHoldsMount ||
       caught instanceof CopyKeptThere
     )
-      return { outcome: "kept", reason: caught.message, ...heldBy(caught) };
+      return { outcome: "kept", reason: caught.message, ...heldBy(caught), ...refusalOf(caught) };
     throw caught;
   }
   return { outcome: "removed", kept, ...(left ? { left: true } : {}) };
@@ -252,6 +267,11 @@ export async function retireCopy(
 function heldBy(caught: unknown): { mounts?: UnremovedMounts } {
   const named = caught instanceof FolderHoldsMount || caught instanceof CopyKeptThere;
   return named && caught.mounts ? { mounts: caught.mounts } : {};
+}
+
+function refusalOf(caught: Error): { refusal?: Refusal } {
+  if (caught instanceof SaidError) return { refusal: caught.said };
+  return caught instanceof CopyKeptThere ? { refusal: caught.message } : {};
 }
 
 function messageOf(error: unknown): string {
