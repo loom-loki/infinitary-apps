@@ -329,11 +329,21 @@
   },
   "subscriptions": {
     "iphone": {
-      "reads": 1000,
+      "reads": 1501,
       "launches": 1
     },
     "ipad": {
-      "reads": 1000,
+      "reads": 1573,
+      "launches": 1
+    }
+  },
+  "subscriptions-manage": {
+    "iphone": {
+      "reads": 1298,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 1867,
       "launches": 1
     }
   },

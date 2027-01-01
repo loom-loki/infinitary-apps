@@ -6,4 +6,6 @@ The steps come from the same script as the Settings pages; the kit's `PhoneSubsc
 The owner confirms each connection, renewal and disconnection with the fingerprint, face or screen lock (`BiometricPrompt`), and a phone with no screen lock is refused and told to set one.
 A provider's page opens in a Custom Tab, or in the phone's browser where none offers them, and the sheet reads its sign-in again by its id as the app comes back in front.
 A typed code or key is never saved with the screen's state, so a rotation keeps the step and drops the words.
-`PhoneSubscriptionsTest` holds what the app adds to the script, and the `subscriptions` journey drives it against stand-in providers (`tests/helpers/phoneSignIns.ts`), on a phone and the tablet.
+`PhoneSubscriptionsTest` holds what the app adds to the script,
+and the `subscriptions` and `subscriptions-manage` journeys drive it against stand-in providers (`tests/helpers/phoneSignIns.ts`),
+on a phone and the tablet.

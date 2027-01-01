@@ -5,9 +5,10 @@ import { AntigravityAuthBackend } from "../../src/core/antigravity/antigravityAu
 import { ClaudeAuthBackend } from "../../src/core/claude/claudeAuth";
 import { NoLoginSessionError } from "../../src/core/claude/loginSession";
 import { FIRSTMATE_SIGN_IN_CARD_ID } from "../../src/core/orchestrator/hostCards";
+import type { AuthInteractionBridge } from "../../src/core/pi/piAuth";
 
 /**
- * The phone's subscriptions part: a computer with no subscription yet, whose
+ * The phone's subscriptions parts: a computer with no subscription yet, whose
  * providers are stand-ins answered in this process. Codex, Grok, Kimi Code and
  * Copilot run Pi's own code sign-ins against `fetch` as patched here, Claude runs
  * the real sign-in against a stand-in client this file writes, and every other
@@ -51,6 +52,15 @@ case "$1 $2" in
 *) exit 1 ;;
 esac
 `;
+
+/** A person's answers to a code sign-in, whose code `approve` takes at once. */
+const codeSignIn = (approve: () => void): AuthInteractionBridge => ({
+  prompt: async ({ options }) => options?.find(({ id }) => /device/i.test(id))?.id ?? "",
+  notify: ({ kind }) => {
+    if (kind === "device_code") approve();
+  },
+  openExternal: async () => {},
+});
 
 const antigravity = AntigravityAuthBackend.prototype as unknown as { installed(): boolean };
 
@@ -228,6 +238,19 @@ export function standInSignIns(root: string) {
             connected,
           })),
         };
+      }
+      // The computer connects Codex itself, for a part that starts with one subscription.
+      if (asks === "POST sign-ins-codex") {
+        await core.services.computerPort.at(null).signIns.add(
+          "openai-codex",
+          "oauth",
+          {},
+          {
+            stoppable: (run) => run(codeSignIn(() => (answer = "approved"))),
+            claudeSignInEnded: () => {},
+          },
+        );
+        return { ok: true };
       }
       // Codex refuses its sign-in from here on, and the first mate meets that in a turn of its own.
       if (asks === "POST sign-ins-lapse") {

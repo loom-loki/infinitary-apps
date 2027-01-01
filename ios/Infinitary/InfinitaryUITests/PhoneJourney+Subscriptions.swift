@@ -1,15 +1,13 @@
 import XCTest
 
-/// The subscriptions part (scripts/phone-test-plan.ts): its test and the steps only it takes.
+/// The subscriptions and subscriptions-manage parts (scripts/phone-test-plan.ts): their tests and the steps only they take.
 extension PhoneJourney {
-    /// INF-24981: with no computer window open, a person connects their computer's first subscription from the phone,
-    /// adds more, signs in again, renames, pauses and removes them. Data: a test home with no subscription, whose
-    /// providers are stand-ins (tests/helpers/phoneSignIns.ts); nobody signs in to anything real.
+    /// INF-24981: with no computer window open, a person connects their computer's first subscription from the phone.
+    /// Data: a test home with no subscription, whose providers are stand-ins (tests/helpers/phoneSignIns.ts); nobody
+    /// signs in to anything real.
     /// Completion: Home leads with the first choices and its message box takes nothing; the phone's own question backed
     /// out of sends nothing; a code that ran out, a refusal, a cancel and a computer out of reach each say what happened
-    /// and leave a way on; Claude's install comes first and a Mac nobody is logged in to says so; the computer's accounts
-    /// are what each step says; a lapsed account's card opens that account's sign-in and offers the other; a computer
-    /// without this change is named as the one to update.
+    /// and leave a way on; the computer's one account is the one connected.
     func testSubscriptionsFromThePhone() async throws {
         try await launchFresh()
         try await join()
@@ -36,6 +34,19 @@ extension PhoneJourney {
 
         _ = try await home("biometry-enroll")
         try await firstSubscription()
+    }
+
+    /// INF-24981: the same person adds more subscriptions from Settings, renames, pauses and removes them, and signs in
+    /// again. Data: the same test home, with Codex connected on it through its stand-in provider.
+    /// Completion: Claude's install comes first and a Mac nobody is logged in to says so; the computer's accounts are
+    /// what each step says; a lapsed account's card opens that account's sign-in and offers the other; a computer without
+    /// this change is named as the one to update.
+    func testManageSubscriptionsFromThePhone() async throws {
+        try await launchFresh()
+        try await join()
+        _ = try await home("empty-cards")
+        _ = try await home("biometry-enroll")
+        _ = try await home("sign-ins-codex")
         try await claudeAndKeys()
         try await manageAccounts()
         try await lapsedAccount()
@@ -126,7 +137,7 @@ extension PhoneJourney {
         pressStep("install")
         XCTAssertTrue(signInButton("go").waitForPresence(timeout: 60), app.debugDescription)
         pressStep("go")
-        try await confirmWithFace()
+        try await confirmWithFace(first: true)
         signInSays("problem", "Nobody is logged in to that Mac, so macOS keeps its keychain locked.")
         XCTAssertTrue(signInButton("another").exists, app.debugDescription)
         try await appearances("subscriptions-claude-locked", showing: signInPart("sign-in-problem"))

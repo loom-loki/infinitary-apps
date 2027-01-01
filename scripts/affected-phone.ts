@@ -80,7 +80,7 @@ const INPUTS = [
   "tests/helpers/phoneTakeOver.ts",
   // Outside request #1382: the browser part's Google Chrome, local site and scripted crewmate.
   "tests/helpers/phoneBrowser.ts",
-  // INF-24981: the subscriptions part's stand-in providers.
+  // INF-24981: the subscriptions parts' stand-in providers.
   "tests/helpers/phoneSignIns.ts",
   // INF-4794: the test home's stand-in push relay, which the push part's pushes pass through.
   "tests/helpers/phonePushRelay.ts",
