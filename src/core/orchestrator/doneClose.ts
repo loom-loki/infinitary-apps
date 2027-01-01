@@ -884,7 +884,11 @@ export class DoneClose {
         },
         recorded,
       );
-      return { ok: merged.ok, text: `Closed ${handle} as done. ${merged.text}${factLine}` };
+      return {
+        ok: merged.ok,
+        text: `Closed ${handle} as done. ${merged.text}${factLine}`,
+        ...(merged.besides ? { besides: true as const } : {}),
+      };
     }
     const close = { ...this.reasonOf(record, why, evidence, read), actor };
     await this.closing.closeTask(
