@@ -413,7 +413,7 @@ The numbered checks:
 
 The named checks hold the six rules, the exec face's promises, files over exec, the start of a stopped environment, stop then start, and pause then resume.
 An optional capability is checked whenever a driver claims it, and reported as not claimed otherwise.
-The kit normally gives a check 180 seconds. For a VM that stops without a lease, first boot, shutdown and restart each have that budget. The pause check gives first boot and pause-through-resume separate budgets. This lets an offline guest boot twice without changing the isolation it is asked to enforce.
+The kit normally gives a check 180 seconds. For a VM that stops without a lease, first boot, shutdown and restart each have that budget, and so do they in the check of an owner's stop. The pause check gives first boot and pause-through-resume separate budgets. This lets an offline guest boot twice without changing the isolation it is asked to enforce.
 
 ### Reference runs
 

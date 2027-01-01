@@ -936,36 +936,42 @@ const rules: Check[] = [
     level: "core",
     title: "An environment its owner stopped runs nothing, keeps its files and starts again",
     claimed: ({ capabilities }) => capabilities.methods.includes("environment/stop"),
-    async run(bench) {
+    async runPhases(bench, phase) {
       const { owner, connection } = bench;
-      const { id } = await bench.create(bench.spec());
-      const stranger = { id, owner: bench.otherOwner() };
-      const notStopped = await failureOfCall(
-        connection.request("environment/stop", stranger),
-        "another owner's stop",
-      );
-      expect(notStopped.field === "owner", `it was refused as ${notStopped.field}`);
-      // The last thing it does before its stop, so that nothing else has written the file out.
-      await bench.sh(id, "echo kept >kept.txt");
-      const from = performance.now();
-      const stopped = await Promise.all(
-        [1, 2].map(() => connection.request("environment/stop", { id, owner })),
-      );
-      const stopping = ms(from);
-      expect(
-        stopped.every(({ state }) => state === "stopped"),
-        "it did not stop",
-      );
-      expect(
-        (await bench.list()).some((one) => one.id === id && one.state === "stopped"),
-        "it is not listed as stopped",
-      );
-      expect((await bench.run(id, ["true"])).failure, "a command ran in it");
-      const back = performance.now();
-      const again = await connection.request("environment/start", { id, owner });
-      expect(again.state === "ready", `its state is ${again.state}`);
-      const starting = ms(back);
-      expect((await bench.sh(id, "cat kept.txt")) === "kept", "its file is gone");
+      const { id } = await phase("initial boot", () => bench.create(bench.spec()));
+      const stopping = await phase("stopping", async () => {
+        const stranger = { id, owner: bench.otherOwner() };
+        const notStopped = await failureOfCall(
+          connection.request("environment/stop", stranger),
+          "another owner's stop",
+        );
+        expect(notStopped.field === "owner", `it was refused as ${notStopped.field}`);
+        // The last thing it does before its stop, so that nothing else has written the file out.
+        await bench.sh(id, "echo kept >kept.txt");
+        const from = performance.now();
+        const stopped = await Promise.all(
+          [1, 2].map(() => connection.request("environment/stop", { id, owner })),
+        );
+        const took = ms(from);
+        expect(
+          stopped.every(({ state }) => state === "stopped"),
+          "it did not stop",
+        );
+        expect(
+          (await bench.list()).some((one) => one.id === id && one.state === "stopped"),
+          "it is not listed as stopped",
+        );
+        expect((await bench.run(id, ["true"])).failure, "a command ran in it");
+        return took;
+      });
+      const starting = await phase("restart", async () => {
+        const back = performance.now();
+        const again = await connection.request("environment/start", { id, owner });
+        expect(again.state === "ready", `its state is ${again.state}`);
+        const took = ms(back);
+        expect((await bench.sh(id, "cat kept.txt")) === "kept", "its file is gone");
+        return took;
+      });
       return `stopped in ${stopping}, started in ${starting}`;
     },
   },
