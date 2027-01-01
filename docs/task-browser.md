@@ -977,6 +977,7 @@ The host reads that from typed facts - the captain returned control, the browser
   When the browser gives no page snapshot, or another site's frame that is still on the page could not be read, nothing tells,
   so the picture is refused with words to try once more.
   Nor is a page that shows a hidden key or recovery code, element pictures included.
+  A value the browser has hidden before counts as one wherever a later page draws it.
   That includes a key the page draws as text and the accessibility tree leaves out,
   in the same places as such a field.
   The host keeps every word a page draws, in reading order, on the page's first node (`drawnText`, `BrowserNode.drawnText`),
