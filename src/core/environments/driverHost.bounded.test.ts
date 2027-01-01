@@ -95,6 +95,7 @@ class CarelessDriver {
       },
       "environment/pause": ({ id }) => this.environments.get(id) as Environment,
       "environment/resume": ({ id }) => this.environments.get(id) as Environment,
+      "environment/stop": ({ id }) => this.environments.get(id) as Environment,
       "environment/start": ({ id }) => this.environments.get(id) as Environment,
       "lease/renew": ({ id }) => this.environments.get(id) as Environment,
     };

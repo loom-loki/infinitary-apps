@@ -49,6 +49,7 @@ const REASONS = {
   weakened: "the driver gave less than was asked, so the environment was destroyed",
   destroyed: "this environment was destroyed",
   otherOwner: "this environment has another owner",
+  noStop: "this driver cannot stop an environment and keep it",
   noStart: "this driver cannot start a stopped environment",
   noResume: "this driver cannot resume a paused environment",
   noRenewal: "this driver cannot renew a lease",
@@ -211,6 +212,14 @@ export class DriverHost {
       throw error;
     }
     if (owner !== this.#options.owner) throw refused("id", REASONS.otherOwner);
+  }
+
+  /** Stops the environment and keeps its files, for a later start. */
+  async stop(id: string): Promise<Environment> {
+    this.#refuseDestroyed(id);
+    const { capabilities } = await this.facts();
+    if (!capabilities.methods.includes("environment/stop")) throw refused("id", REASONS.noStop);
+    return this.#request("environment/stop", { id, owner: this.#options.owner });
   }
 
   /** Starts a stopped environment again with what it held. */

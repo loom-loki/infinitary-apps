@@ -125,11 +125,13 @@ When its input ends, a driver finishes the requests it has begun and exits, and 
 
 `initialize` comes first on each connection.
 Each optional method a driver answers is named in its capabilities: `environment/stop`, `environment/start`, `environment/pause`, `environment/resume`, `environment/snapshot`, `environment/fork`, `lease/renew`, `file/read`, `file/write`, `port/open`, `network/set` and `template/prepare`.
-This draft has schemas for the five required methods, and for `environment/start`, `environment/pause`, `environment/resume` and `lease/renew`.
+This draft has schemas for the five required methods, and for `environment/stop`, `environment/start`, `environment/pause`, `environment/resume` and `lease/renew`.
+`environment/stop` takes an id and its owner, ends every process of a `ready` environment, keeps every file it held, and returns the environment as `stopped`.
+A driver that answers it answers `environment/start` too.
 `environment/start` takes an id and its owner, starts a `stopped` environment again with every file it held and a new lease, and returns the environment.
 `environment/pause` takes the same, stops every process of a `ready` environment where it is and keeps its memory, and returns the environment as `paused`.
 `environment/resume` makes it `ready` again, with the same processes, files and variables and a clock that tells the right time.
-Repeating either succeeds, and a command sent to a paused environment fails as the provider's.
+Repeating any of them succeeds, and a command sent to a paused environment fails as the provider's.
 
 An answer to `initialize`:
 
@@ -409,7 +411,7 @@ The numbered checks:
 10. Reach one of the orchestrator's services from inside.
 11. Find the environment by owner, then destroy it.
 
-The named checks hold the six rules, the exec face's promises, files over exec, the start of a stopped environment, and pause then resume.
+The named checks hold the six rules, the exec face's promises, files over exec, the start of a stopped environment, stop then start, and pause then resume.
 An optional capability is checked whenever a driver claims it, and reported as not claimed otherwise.
 The kit normally gives a check 180 seconds. For a VM that stops without a lease, first boot, shutdown and restart each have that budget. The pause check gives first boot and pause-through-resume separate budgets. This lets an offline guest boot twice without changing the isolation it is asked to enforce.
 
@@ -486,7 +488,7 @@ It needs Node 24 and no package, and an image with Tart's guest agent, as Cirrus
 | Isolation | `vm` | `vm` |
 | Workspace | `inside` | `inside` |
 | Network | `none`, `open` | `open` |
-| Optional methods | start, pause, resume | start |
+| Optional methods | stop, start, pause, resume | stop, start |
 | Refused | a lease, `folders`, `diskMiB`, a list of hosts, every base but `vmImage`, another architecture | the same |
 
 A guest that names no size gets 2 processors and 4096 MiB for Linux, and 4 processors and 8192 MiB for macOS.
