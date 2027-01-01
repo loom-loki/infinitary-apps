@@ -466,8 +466,7 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
       const discard = { actor: "captain", reason: "discarded" } as const;
       expect(await world.drops.drop(TASK, discard)).toMatchObject({ ok: true });
       expect(existsSync(cwd)).toBe(false);
-      // The discard's own sweep asks it first, and is no failed stop either.
-      await leftovers.settled(TASK);
+      // A discard after a restart names no stop that failed either.
       for (const [, , options] of noted.mock.calls)
         expect(options?.data ?? {}).not.toHaveProperty("leftoversUnresolved");
       // It goes with the discard, and waits for no later start.
