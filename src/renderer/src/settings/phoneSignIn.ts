@@ -6,6 +6,7 @@ import {
 } from "@shared/antigravity";
 import type { SetupClient } from "@shared/clientSetup";
 import { hereAs } from "@shared/deviceNames";
+import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
   API_KEY_LABEL,
@@ -782,7 +783,7 @@ function choices(
         : m.accountsConnectCrewOnly();
       return { id: `provider:${entry.id}`, label: entry.name, ...(note ? { note } : {}) };
     }),
-    ...(rest > 0 ? [{ id: "more", label: m.cardRevisionMore({ count: rest }) }] : []),
+    ...(rest > 0 ? [{ id: "more", label: m.cardRevisionMore({ count: formatNumber(rest) }) }] : []),
   ];
 }
 

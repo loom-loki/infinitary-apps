@@ -515,7 +515,7 @@ describe("unified sign-in channels", () => {
       reapplyCustomFile: () => {},
     });
     const there = { deviceId: "mini" };
-    const flowsShown = () => signIns.view()[0]?.flows.map((flow) => flow.signInId);
+    const flowsShown = () => signIns.view()[0]?.flows?.map((flow) => flow.signInId);
     try {
       const add = handlers["inf:accounts:add"];
       const window = (await add("xai", "oauth", there)) as { signInId: string };

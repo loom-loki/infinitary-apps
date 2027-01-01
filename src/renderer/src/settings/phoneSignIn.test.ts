@@ -346,7 +346,7 @@ describe("a page, then a pasted code", () => {
     const command = "curl -fsSL https://antigravity.google/cli/install.sh | bash";
     const missing = offer("google-antigravity", "Antigravity", {
       authTypes: [],
-      unavailable: { detail: "not installed", command },
+      unavailable: { note: "Not installed", detail: "not installed", command },
     });
     const phone = connect("google-antigravity", { providers: [missing] });
     expect(phone.step.command).toBe(command);
