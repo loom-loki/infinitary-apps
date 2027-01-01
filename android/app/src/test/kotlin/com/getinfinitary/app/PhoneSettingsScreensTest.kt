@@ -311,7 +311,10 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
      * installs one, and one that waits locked since its start offers Unlock under the message box, which opens the form.
      * The home stand-in answers as SecretsSettings.approvals does (src/core/secrets/settings.ts).
      */
-    @Test fun aKeyringShowsItsInstallLineAndUnlockAfterARestart() {
+    @Test fun aKeyringShowsItsInstallLineAndUnlockAfterARestart() = keyringPages("light")
+    @Test @Config(qualifiers = "+night") fun aKeyringShowsItsInstallLineAndUnlockInDark() = keyringPages("dark", dark = true)
+
+    private fun keyringPages(look: String, dark: Boolean = false) {
         var store = """{"state":"no-store","takesPassword":false,"install":"sudo apt install gnome-keyring libsecret-1-0","installRestarts":true}"""
         var availability = "uninitialized"
         val home = SecretsHome { channel, _ ->
@@ -326,7 +329,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         }
         val secrets = PhoneSecrets(home, "Pixel", keys, scope)
         runBlocking { secrets.read() }
-        inReach(StandInComputer(), secrets = secrets)
+        inReach(StandInComputer(), dark = dark, secrets = secrets)
         compose.onNodeWithTag("keyring-notice").assertDoesNotExist()
         compose.onNodeWithTag("settings-button").performClick()
         compose.onNodeWithTag("settings-side-phone").performClick()
@@ -334,14 +337,14 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         compose.onNodeWithTag("keyring-install").assertTextEquals("sudo apt install gnome-keyring libsecret-1-0")
         compose.onNodeWithTag("keyring-password").assertDoesNotExist()
         compose.onNodeWithTag("approval-switch").assertDoesNotExist()
-        picture("keyring-install-line")
+        picture("keyring-install-line-$look")
 
         store = """{"state":"locked","takesPassword":true,"restart":"start-1"}"""
         availability = "locked"
         runBlocking { secrets.read() }
         until { compose.onAllNodesWithTag("keyring-password").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("keyring-send").assertIsNotEnabled()
-        picture("keyring-locked")
+        picture("keyring-locked-$look")
     }
 
     @Test fun aKeyringLockedSinceTheStartOffersUnlockUnderTheMessageBox() {
