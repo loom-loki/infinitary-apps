@@ -320,7 +320,14 @@ export class DoneClose {
         { why, carrier, words, evidence, fromRecord: input.fromRecord === true },
         read,
       );
-      return lead ? { ...closed, text: `${lead}${closed.text}` } : closed;
+      return {
+        ...closed,
+        ...(lead ? { text: `${lead}${closed.text}` } : {}),
+        // Edits nobody committed, or a fact the app could not read, is news to whoever asked the close.
+        ...(read.work?.dirty || read.facts.some(({ basis }) => basis === "unread")
+          ? { besides: true as const }
+          : {}),
+      };
     } catch (caught) {
       if (caught instanceof TaskGraphRefusal) return refuse(caught.message);
       throw caught;

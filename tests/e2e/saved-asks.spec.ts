@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { writeLoginShellStub } from "../../src/core/loginShellStub";
 import { SAVED_ANSWER } from "../../src/core/orchestrator/savedAsks";
 import { openDatabase } from "../../src/core/storage/db";
 import { seedTask } from "../../src/core/tasks/seedTask";
@@ -103,6 +104,8 @@ function ledger() {
         scenarios: [savedAsks],
         env: {
           INFINITARY_SYSTEM_GIT: "1",
+          // A Mac's login shell would put the system folders ahead of it again.
+          SHELL: writeLoginShellStub(scratchDir("infinitary-login-shell-"), {}).shell,
           PATH: [bin, process.env.PATH ?? ""].join(delimiter),
         },
       }),

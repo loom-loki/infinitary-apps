@@ -110,6 +110,7 @@ and `app_change`'s `project-batch-answer`.
   a failure,
   or a result other than the one asked for,
   such as a review that did not start because a passed one already covers the version,
+  or a close that kept edits nobody committed or could not read where the work went,
   arrives once as the `command-answered` wake,
   and the task's Activity says what did not happen and why.
 - **It takes effect at most once.**
