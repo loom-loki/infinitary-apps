@@ -4,11 +4,12 @@ import { readyPresentation } from "@shared/changePresentation";
 import { currentCheckStatus } from "@shared/checkSnapshot";
 import type { FolderRefreshRefusal } from "@shared/folderRefresh";
 import { fixedHoldWords, overridePasses, softHoldWords } from "@shared/holds";
-import { englishOf, type SaidPart, said, saidPart } from "@shared/i18n/said";
+import { englishOf, type Said, type SaidPart, said, saidPart } from "@shared/i18n/said";
 import type { MergeReview } from "@shared/mergeReview";
 import { MERGE_HOLD_REFUSAL } from "@shared/plainProblem";
 import { hostedPresentation } from "@shared/presentationDestination";
 import { opensPullRequest } from "@shared/repos";
+import { effectTook } from "../askEffect";
 import { inSeatCommands, seatTool } from "../axi/appToolWords";
 import type { ForgePull } from "../forge";
 import { appMergedAt, currentChange } from "../storage/changeProjection";
@@ -1101,6 +1102,7 @@ export class SettleService {
     // card stack draws its merged line from the change's receipt (INF-2678).
     this.host.tasks.atomic(
       () => {
+        effectTook("close", taskId);
         const authorization = standingAuthorization(this.host.tasks.get(taskId)?.delivery);
         if (
           review &&
@@ -1166,7 +1168,7 @@ export class SettleService {
     confirm?: boolean,
     proceedWithOpen?: boolean,
     actor: "captain" | "firstmate" = "firstmate",
-  ): Promise<{ text: string; ok: boolean; refusal?: SettleRefusal; besides?: true }> {
+  ): Promise<{ text: string; ok: boolean; refusal?: SettleRefusal; said?: Said; besides?: true }> {
     const approved =
       mode === "merge-pr" && actor === "firstmate"
         ? await this.mergeOnCaptainWords(taskId, proceedWithOpen ?? false)
@@ -1188,6 +1190,7 @@ export class SettleService {
         : result.text,
       ok: result.ok,
       ...(result.refusal ? { refusal: result.refusal } : {}),
+      ...(!result.ok && result.plainSaid ? { said: result.plainSaid } : {}),
       ...(more || result.besides || result.problem || result.followup
         ? { besides: true as const }
         : {}),

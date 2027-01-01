@@ -1,5 +1,6 @@
 import { CARD_REPLY_MAX_CHARS } from "@shared/cards";
 import type { ComputerMove } from "@shared/placement";
+import type { MoveAnswer } from "@shared/tasks";
 import { resolveFirstmateCardId } from "../pi/cardTool";
 import type { MergeAuthorization } from "../storage/taskRecordTypes";
 import type { TaskService } from "../tasks/taskService";
@@ -123,7 +124,7 @@ export async function moveTaskAsked(
   tasks: Pick<TaskService, "get" | "resolve">,
   ask: MoveAsk,
   asked?: MoveAskedOn,
-): Promise<{ ok: boolean; text: string }> {
+): Promise<MoveAnswer> {
   const read = moveAskOnRecord(supervisor.cards, tasks, ask, asked);
   if ("refused" in read) return read.refused;
   const { move, card } = read;

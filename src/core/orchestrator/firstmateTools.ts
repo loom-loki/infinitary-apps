@@ -5,7 +5,7 @@ import { shownToCaptain } from "@shared/cardPlace";
 import { type CardMutation, TURN_IMAGES_MAX, type TurnImage } from "@shared/cards";
 import { deviceUpdateCardOfOffer } from "@shared/deviceUpdateNudge";
 import type { HostReplyEmote } from "@shared/emotes";
-import { cardWordsMark, saidMark } from "@shared/i18n/said";
+import { cardWordsMark, type Said, saidMark } from "@shared/i18n/said";
 import type { WorkShapeAsk } from "@shared/routingPolicy";
 import { isSettingPress } from "@shared/settingPress";
 import { shortTaskTitle } from "@shared/taskTitle";
@@ -115,7 +115,7 @@ import { unheardDirectionNotice } from "./unheardDirection";
  * lends them (`FirstmateToolHost`).
  */
 
-type Settled = { text: string; ok?: boolean; refusal?: SettleRefusal; besides?: true };
+type Settled = { text: string; ok?: boolean; refusal?: SettleRefusal; said?: Said; besides?: true };
 
 export type FirstmateToolHost = FirstmateTaskToolsHost & {
   readonly decisions: Pick<DecisionCapture, "noteCard" | "current">;
@@ -378,15 +378,33 @@ export function buildFirstmateTools(
     if (ref) host.asks.attach(ref, tool, tool === "spawn_crewmate" ? true : undefined);
     host.noteDelivery({ outcome: "action", kind: "work", tool, ...(ref ? { ref } : {}) });
   };
-  /** What such an ask still has to say: a task's close names what follows it, a review the version it reads. */
-  const leftToSay = ({ on, kind, head, took }: SavedAsk): string | undefined => {
+  /** What a start asked from a reply under a card still misses: its line there, when the app closed first. */
+  const startedLineLeft = ({ params, took }: SavedAsk): string | undefined => {
+    const card = typeof params.from_card === "string" ? params.from_card.trim() : "";
+    const { tasks } = host.options;
+    if (!card || !took || tasks.capture.startedFromCardsOf(took).includes(card)) return undefined;
+    const line = delegate.startedFrom?.(card, took, tasks.get(took)?.status === "open");
+    return line?.missed ? line.text.trim() : undefined;
+  };
+  /**
+   * What such an ask still leaves to do and to say: another attempt closes the one it replaces, a start
+   * asked under a card is named there, a task's close names what follows it, a review the version it reads.
+   */
+  const finishSaved = async (ask: SavedAsk): Promise<string | undefined> => {
+    const { on, kind, head, took } = ask;
     if (!("task" in on)) return undefined;
     const { tasks } = host.options;
+    if (kind === "replace") {
+      if (took) await supervisor.intake.finishEscalation(took);
+      return startedLineLeft(ask);
+    }
     if (kind === "review") {
       const read = took && tasks.get(took)?.delivery?.headSha;
-      return read && head && read !== head
-        ? `Started.${reviewAssignedWords({ head: read, uncommitted: false })} The task's record named ${head.slice(0, 7)} when you asked.`
-        : undefined;
+      const moved =
+        read && head && read !== head
+          ? `Started.${reviewAssignedWords({ head: read, uncommitted: false })} The task's record named ${head.slice(0, 7)} when you asked.`
+          : "";
+      return [moved, startedLineLeft(ask)].filter(Boolean).join(" ") || undefined;
     }
     if (kind !== "merge" && kind !== "land" && kind !== "close" && kind !== "discard")
       return undefined;
@@ -396,8 +414,10 @@ export function buildFirstmateTools(
     ]
       .filter(Boolean)
       .join(" ");
-    const name = tasks.get(on.task)?.key || on.task;
-    return follows ? `${name} is closed, as you asked. ${follows}` : undefined;
+    const record = tasks.get(on.task);
+    // A merge can leave its task open for what is still to come (`SettleService.finishContinued`).
+    const done = record && !TaskService.isClosed(record) ? "merged" : "closed";
+    return follows ? `${record?.key || on.task} is ${done}, as you asked. ${follows}` : undefined;
   };
   const delegate: CrewDelegate = {
     checkInto: intoChecker({
@@ -467,9 +487,10 @@ export function buildFirstmateTools(
               ? supervisor.moves.cancelOnRecord(taskId)
               : supervisor.moves.moveOnRecord(taskId, computer, keep, leaveBehind === true);
         const on = { task: host.options.tasks.resolve(taskId)?.id ?? taskId };
+        const save = { on, kind: computer === null ? "move-cancel" : "move" } as const;
         return "refused" in moves && moves.refused
-          ? { answer: { text: moves.refused.text }, on }
-          : { save: { on, kind: computer === null ? "move-cancel" : "move" } };
+          ? { answer: { text: moves.refused.text }, on, behindMove: save }
+          : { save };
       },
     },
     commission: async ({ direction, directionItem, leaveMergingToProject, ...given }) => {
@@ -503,7 +524,7 @@ export function buildFirstmateTools(
     taskId: (ref) => host.options.tasks.resolve(ref.trim())?.id ?? ref,
     startedFrom: (cardId, taskId, queued) => {
       const task = host.options.tasks.get(taskId);
-      if (!task) return "";
+      if (!task) return { text: "" };
       // The reply the action's message was typed as, when it was typed under this card.
       const typed = host.asks.current()?.typedUnder;
       const line = writeStartedLine(
@@ -520,7 +541,7 @@ export function buildFirstmateTools(
           cardId: line.reply.cardId,
           reply: line.reply.id,
         });
-      return line.text;
+      return { text: line.text, ...(line.reply ? {} : { missed: true as const }) };
     },
     // The ask is about the task the captain named, whatever the tool then
     // says about it - a refused settle is still about that task. A steer's
@@ -1411,7 +1432,7 @@ export function buildFirstmateTools(
         tasks: host.options.tasks,
         refused,
         inTurn: (turn, work) => host.inTurn(turn, work),
-        leftToSay: (ask) => leftToSay(ask),
+        finish: (ask) => finishSaved(ask),
         credit: (ask) => creditSaved(ask, tool.name),
       }),
     );

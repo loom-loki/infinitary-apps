@@ -110,16 +110,22 @@ and `app_change`'s `project-batch-answer`.
   or a result other than the one asked for,
   such as a review that did not start because a passed one already covers the version,
   arrives once as the `command-answered` wake,
-  and the task keeps why.
+  and the task's Activity says what did not happen and why.
 - **It takes effect at most once.**
   The write that makes the effect marks the ask in the same write (`effectTook`, `src/core/askEffect.ts`), and a marked ask never runs again.
   The ask is forgotten in the same write that queues its wake, or after its plain success.
 - **A restart goes on with it.**
-  The asks are saved (`docs/saved-data/saved-asks.md`), and the next start carries on each in its order: one not marked runs from the start, one marked only says what its effect left to say.
+  The asks are saved (`docs/saved-data/saved-asks.md`),
+  and the next start carries on each in its order:
+  one not marked runs from the start,
+  one marked finishes what its effect left open,
+  such as closing the attempt a new one replaces,
+  and says what is left to say.
   `savedAsks.test.ts` tries every order of events around an ask, with a restart at each point.
 - **The task says what is being done to it.**
   Its row reads the oldest saved ask with its time, such as "Merging since Nov 4, 5:33 PM" (`TaskView.savedAsk`), in every window and on both phone apps.
-  A later command on the task reads it in its answer, `crew_status` names it under `saved`, and the same ask given again saves nothing.
+  A later command on the task reads it in its answer, `crew_status` names it under `saved`, and the same ask given again saves nothing unless another was given on the task after it.
+  A move, or its cancel, that the record refuses while the other one is saved ahead of it is saved too, and read when its turn comes.
 - **A purge forgets them**, as it does a command outside its turn.
 
 A command, or a saved ask as it is carried out, that takes more than five seconds (`SLOW_COMMAND_MS`) leaves one log line: its name, its seconds and what it waited on longest (`src/core/waitedOn.ts`).

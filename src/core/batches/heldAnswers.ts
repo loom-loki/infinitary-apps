@@ -61,7 +61,8 @@ export type BatchPassedRefusal =
 export interface HeldAnswersOwner {
   repo: (repoId: string) => RepoView | undefined;
   record: (repoId: string) => BatchRecord;
-  save: (repoId: string, record: BatchRecord) => BatchRecord;
+  /** `alongside` runs in the write that saves the record. */
+  save: (repoId: string, record: BatchRecord, alongside?: () => void) => BatchRecord;
   recordAsks: (repoId: string, asks: BatchAsks) => void;
   /**
    * A crewmate's write and turn at the record (`BatchTurns`, kind `crew`): asked inside a
@@ -86,8 +87,13 @@ export interface HeldAnswersOwner {
   approvedFixInLine: (repo: RepoView, record: BatchRecord) => BatchRecord;
   follow: (repo: RepoView, record: BatchRecord) => Promise<BatchRecord>;
   /** Its changes back in line for a new pull request (`BatchMerges.leaveMerged`). */
-  leaveMerged: (repo: RepoView, record: BatchRecord) => void;
-  replaceWaited: (repo: RepoView, record: BatchRecord) => Promise<string | Said | undefined>;
+  leaveMerged: (repo: RepoView, record: BatchRecord, alongside: () => void) => void;
+  /** Its pull request closed and its changes going up again, which `alongside`'s write records. */
+  replaceWaited: (
+    repo: RepoView,
+    record: BatchRecord,
+    alongside: () => void,
+  ) => Promise<string | Said | undefined>;
   withCurrentApprovals: (repo: RepoView, record: BatchRecord) => BatchRecord;
   /**
    * Carry out what the record says goes up (`BatchRecord.goesUp`) in a job, a turn that offers
@@ -384,7 +390,8 @@ export async function answerHeldBatch(
   const task = declareFix ?? withdrawFix;
   // Set once the answer is saved with what goes up again; the combine runs after this turn.
   let goesUp = undefined as { retry?: { label: string } } | undefined;
-  // The line may run the answer in another ask's context, so the mark is taken from this one.
+  // The write that records the answer marks it. The line may run the answer in another ask's
+  // context, so the mark is taken from this one.
   const took = AsyncResource.bind(() => effectTook("batch", repoId));
   const carry = async (): Promise<string | Said | undefined> => {
     const repo = owner.repo(repoId);
@@ -400,7 +407,7 @@ export async function answerHeldBatch(
       // Read once more first: the host may name a version the app knows by now.
       record = await owner.follow(repo, record);
       if (record.open?.branch === open.branch && record.open.hold?.mergedUnknown) {
-        owner.leaveMerged(repo, record);
+        owner.leaveMerged(repo, record, took);
         goesUp = {};
       }
       return undefined;
@@ -425,7 +432,7 @@ export async function answerHeldBatch(
         }
         if (now && now.branch !== open.branch) return undefined;
         if (now && mergeWait(now)?.head === answer.head) {
-          const refusal = await owner.replaceWaited(repo, record);
+          const refusal = await owner.replaceWaited(repo, record, took);
           if (refusal) return refusal;
           // The new pull request's own line on the feed says what happened; the retried
           // line would say the closed one's checks run again.
@@ -440,10 +447,11 @@ export async function answerHeldBatch(
       if (checked !== record) record = owner.save(repoId, checked);
       const ended = approvalRefused(record);
       if (ended.length > 0) return retryApprovalEnded(owner, record, label);
-      owner.save(repoId, {
-        ...record,
-        goesUp: { join: "retry", branch: open.branch, head: answer.head },
-      });
+      owner.save(
+        repoId,
+        { ...record, goesUp: { join: "retry", branch: open.branch, head: answer.head } },
+        took,
+      );
       goesUp = { retry: { label } };
       return undefined;
     }
@@ -492,6 +500,7 @@ export async function answerHeldBatch(
             ...next,
             goesUp: { join: "fixes", branch: open.branch, head: answer.head },
           },
+      took,
     );
     tellLaterRepair(owner, repoId, record, saved);
     for (const { member, entry, earlier } of sent) {
@@ -511,6 +520,7 @@ export async function answerHeldBatch(
   const refused = await waitingOn("the project's batches", () =>
     owner.serial(repoId, task, async () => {
       const why = await carry();
+      // A reading that ended or moved the batch meanwhile left the answer nothing to write.
       if (!why) took();
       return why;
     }),

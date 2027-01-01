@@ -8,7 +8,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * ask it does nothing.
  */
 export type AskEffect =
-  /** The task `ref` closed. */
+  /** The task `ref` closed, or its change merged while it stays open. */
   | "close"
   /** The task `ref`'s move was recorded, or its cancel. */
   | "move"

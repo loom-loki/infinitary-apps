@@ -1,5 +1,5 @@
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   setup as batchedProject,
   failed,
@@ -9,7 +9,12 @@ import {
 import { freshDatabase } from "../../../tests/helpers/database";
 import { deferred } from "../../../tests/helpers/deferred";
 import { heldTools } from "../../../tests/helpers/fakeSession";
-import { fakeClockEachTest, setup, tick } from "../../../tests/helpers/firstmateHarness";
+import {
+  carriedOut,
+  fakeClockEachTest,
+  setup,
+  tick,
+} from "../../../tests/helpers/firstmateHarness";
 import { LEFTOVER_LOOK_MS } from "../batches/leftovers";
 import type { CrewMachines } from "../placed/crewMachines";
 
@@ -45,13 +50,13 @@ async function asked(options: Parameters<typeof setup>[0] = {}) {
   return { ...f, run, endTurn, told };
 }
 
-async function withTask() {
+async function withTask({ inReach = () => true }: { inReach?: () => boolean } = {}) {
   const served = deferred<unknown>();
   const machines = {
     computers: () => [MINI],
     nameOf: () => "Mac mini",
     placeOf: () => ({ where: "on Mac mini", name: "Mac mini" }),
-    ready: () => true,
+    ready: inReach,
     takesMoves: () => true,
     takesNewWork: () => true,
     moveIn: async () => {},
@@ -106,9 +111,98 @@ describe("a move of a started task", () => {
     await f.endTurn();
     await f.endTurn();
     expect(f.told()).toHaveLength(1);
-    const notes = f.tasks.timeline("export").filter(({ kind }) => kind === "note");
-    expect(notes.filter(({ text }) => text?.includes("cannot move"))).toHaveLength(1);
+    // The task's Activity says what did not happen in the reader's language, with why under it.
+    const notes = f.tasks.eventsOfKinds("export", ["note"]);
+    const [note, ...more] = notes.filter(({ text }) => text.startsWith("Its move did not start. "));
+    expect(more).toEqual([]);
+    expect(note?.text).toContain("cannot move");
+    expect(note?.data).toMatchObject({ news: true, said: { m: "taskSavedAskNotMoveStarted" } });
     expect(f.tasks.get("export")?.shape?.computer_move).toBeUndefined();
+  });
+
+  /** The mini goes out of reach once the move is recorded, so the move waits and can be cancelled. */
+  async function waitingMoves() {
+    let asked = () => false;
+    const f = await withTask({ inReach: () => !asked() });
+    asked = () => f.tasks.get("export")?.shape?.computer_move !== undefined;
+    const answer = () =>
+      f.served.resolve({ accounts: { has: () => true }, modelAccounts: { has: () => true } });
+    return { ...f, answer };
+  }
+
+  it("is made and then cancelled when it is cancelled before it was made", async () => {
+    const f = await waitingMoves();
+    await f.run("move_task", { task_id: "export", computer: MINI });
+    const text = await f.run("move_task", { task_id: "export", cancel: true });
+    expect(text).toContain("Saved, and carried out behind this answer, after what was asked");
+    await f.endTurn();
+    f.answer();
+    await vi.waitFor(() => expect(f.settings.getFirstmateSavedAsks()).toEqual([]));
+    expect(f.tasks.get("export")?.shape?.computer_move).toBeUndefined();
+    expect(f.told()).toEqual([]);
+  });
+
+  it("is cancelled again by a cancel asked after it, the same words as the one before it", async () => {
+    const f = await waitingMoves();
+    f.answer();
+    await f.run("move_task", { task_id: "export", computer: MINI });
+    await vi.waitFor(() => expect(f.settings.getFirstmateSavedAsks()).toEqual([]));
+    expect(f.tasks.get("export")?.shape?.computer_move).toMatchObject({ to: MINI });
+
+    const given = await Promise.all([
+      f.run("move_task", { task_id: "export", cancel: true }),
+      f.run("move_task", { task_id: "export", computer: MINI }),
+      f.run("move_task", { task_id: "export", cancel: true }),
+      f.run("move_task", { task_id: "export", cancel: true }),
+    ]);
+    expect(given.map((text) => text.startsWith("Saved"))).toEqual([true, true, true, false]);
+    expect(given[3]).toContain("Nothing new was saved");
+    await vi.waitFor(() => expect(f.settings.getFirstmateSavedAsks()).toEqual([]));
+    expect(f.tasks.get("export")?.shape?.computer_move).toBeUndefined();
+  });
+});
+
+describe("another attempt whose app closed before the one it replaces did", () => {
+  it("closes the replaced attempt in the next run and tells nobody", async () => {
+    const shape = { kind: "fix", kind_source: "firstmate:declared" } as const;
+    const f = setup({
+      silent: true,
+      seedTasks: [
+        { id: "first", title: "Add a CSV export", status: "idle", outcome: "Done.", shape },
+        {
+          id: "second",
+          title: "Add a CSV export",
+          status: "queued",
+          startPolicy: "on-request",
+          shape: {
+            ...shape,
+            escalate_from: "first",
+            escalation: { from: "first", attempt: 2, floor: "premium" },
+          },
+        },
+      ],
+    });
+    f.settings.setFirstmateSavedAsks([
+      {
+        id: "ask",
+        key: "spawn",
+        tool: "spawn_crewmate",
+        params: {},
+        on: { task: "first" },
+        kind: "replace",
+        command: "spawn_crewmate",
+        given: "{}",
+        asks: [],
+        askedAt: 1,
+        took: "second",
+        turn: { messages: [], read: [], sourcesRead: [], toldChoices: [] },
+      },
+    ]);
+    f.agent.startDeliveryAtBoot();
+    expect(await carriedOut(f)).toBeUndefined();
+    expect(f.tasks.get("first")).toMatchObject({ status: "dropped", closedReason: "superseded" });
+    expect(f.tasks.eventsOfKinds("second", ["escalated"])).toHaveLength(1);
+    expect(f.tasks.get("second")).toMatchObject({ status: "open" });
   });
 });
 
@@ -162,6 +256,22 @@ describe("a held batch's answer", () => {
     expect(f.project.record().open?.hold).toBeUndefined();
     expect(f.settings.getFirstmateSavedAsks()).toEqual([]);
     expect(f.told()).toEqual([]);
+  });
+
+  it("is told once, answering nothing, when the batch moved on before its turn", async () => {
+    const f = await held();
+    await f.answer(f.head);
+    await f.endTurn();
+    const { open: _open, ...ended } = f.project.record();
+    f.project.repos.recordBatch(REPO, ended);
+    f.letGo();
+    await f.passing;
+    await tick();
+    for (let turn = 0; turn < 3; turn += 1) await f.endTurn();
+    expect(f.told()).toHaveLength(1);
+    expect(f.told()[0]).toContain("batch");
+    expect(f.settings.getFirstmateSavedAsks()).toEqual([]);
+    expect(f.project.record().goesUp).toBeUndefined();
   });
 
   it("is refused in place, saving nothing, for a version the record no longer holds", async () => {

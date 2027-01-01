@@ -1,6 +1,7 @@
 import { formatUsd } from "@shared/costLimit";
 import { DONE_WHYS, type DoneWhy } from "@shared/deliveryFacts";
 import { softHoldWords } from "@shared/holds";
+import type { Said } from "@shared/i18n/said";
 import { type ReasoningPick, reasoningPickSchema, savedPick } from "@shared/modelSlots";
 import { type PlacementRequirements, placementRequirementsSchema } from "@shared/placement";
 import type { RepoDelivery } from "@shared/repos";
@@ -322,9 +323,10 @@ export type CrewDelegate = NamedWords & {
   checkInto?: IntoChecker;
   /**
    * The work started from the captain's reply under a card (`from_card`):
-   * the app's line in that card's thread naming the task, answered in words.
+   * the app's line in that card's thread naming the task, answered in words,
+   * or why none was written (`missed`).
    */
-  startedFrom?(cardId: string, taskId: string, queued: boolean): string;
+  startedFrom?(cardId: string, taskId: string, queued: boolean): { text: string; missed?: true };
   steerCrewmate(
     taskId: string,
     message: string,
@@ -371,7 +373,7 @@ export type CrewDelegate = NamedWords & {
     keep?: string[],
     leaveBehind?: boolean,
     asked?: MoveAskedOn,
-  ): Promise<{ ok: boolean; text: string; unconfirmed?: true }>;
+  ): Promise<{ ok: boolean; text: string; said?: Said; unconfirmed?: true }>;
   /** move_task's `stay_from`: the captain's keep of a task in its computer's heavy-run line. */
   keepInLine?(taskId: string, from: string): { ok: boolean; text: string };
   /**
@@ -976,29 +978,29 @@ export function createCrewTools(delegate: CrewDelegate) {
       const ask = spawnAsk(params, into && "into" in into ? into.into : undefined);
       if (ask.refused !== undefined) return { text: ask.refused };
       const { startAfter, shape, repairsBatch, wordsNote } = ask;
-      let repairLine: string | undefined;
+      let repair: RepairMark | undefined;
       const { taskId, crewmate, review, key, title } = await delegate.commission({
         ...ask.input,
         ...(repairsBatch
           ? {
               alongside: (filed: string) => {
-                repairLine = batchRepairLine(delegate, filed);
+                repair = markRepair(delegate, filed);
               },
             }
           : {}),
       });
       // A review is filed apart, with nothing alongside its row.
-      if (repairsBatch) repairLine ??= batchRepairLine(delegate, taskId);
+      if (repairsBatch) repair ??= markRepair(delegate, taskId);
       const queued = crewmate === "queued";
       const named = `${key ? `, key ${key}` : ""}${title ? `, titled "${title}"` : ""}`;
       const fromCard = params.from_card?.trim();
-      const started = fromCard ? (delegate.startedFrom?.(fromCard, taskId, queued) ?? "") : "";
+      const started = fromCard ? delegate.startedFrom?.(fromCard, taskId, queued) : undefined;
       const intoNote = into && "note" in into && into.note ? ` ${into.note}` : "";
-      const line = `${wordsNote}${started}${repairLine ?? ""}${intoNote}`;
+      const line = `${wordsNote}${started?.text ?? ""}${repair?.text ?? ""}${intoNote}`;
+      // Only what was asked beside the start and did not happen is more than a plain success.
+      const missed = started?.missed || repair?.missed || intoNote !== "";
       const done = {
-        ...(fromCard || repairLine || intoNote || (review && review.uncommitted !== false)
-          ? {}
-          : { plain: true as const }),
+        ...(missed || (review && review.uncommitted !== false) ? {} : { plain: true as const }),
         ...(review ? { details: { reviewHead: review.head } } : {}),
       };
       // A named model routes only when it can serve, so which model took
@@ -1276,7 +1278,11 @@ export function createCrewTools(delegate: CrewDelegate) {
         return { text: "Moving a task to another computer is not available." };
       if (!params.cancel && !params.computer?.trim()) return { text: NAME_THE_COMPUTER };
       const done = await delegate.moveTask(...moveAsk(params));
-      return { text: done.text, ...(done.ok && !done.unconfirmed ? { plain: true } : {}) };
+      return {
+        text: done.text,
+        ...(done.said ? { said: done.said } : {}),
+        ...(done.ok && !done.unconfirmed ? { plain: true } : {}),
+      };
     },
   });
 
@@ -1441,14 +1447,16 @@ function shapeAskFrom(params: {
   return Object.keys(ask).length > 0 ? ask : undefined;
 }
 
+type RepairMark = { text: string; missed?: true };
+
 /** What a spawn marked `repairs_batch` answers of its mark: recorded, or why not. */
-function batchRepairLine(delegate: CrewDelegate, taskId: string): string {
+function markRepair(delegate: CrewDelegate, taskId: string): RepairMark {
   const refused = delegate.markBatchRepair
     ? delegate.markBatchRepair(taskId)
     : "this app records no batch repair here.";
   return refused
-    ? ` Not recorded as a batch repair: ${refused}`
-    : " It is recorded as the repair of its project's held batch.";
+    ? { text: ` Not recorded as a batch repair: ${refused}`, missed: true }
+    : { text: " It is recorded as the repair of its project's held batch." };
 }
 
 function startAfterFrom(params: {

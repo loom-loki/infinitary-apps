@@ -13,7 +13,13 @@ import { promptInput } from "./prompt";
 import { latestServedTurn } from "./providerRequest";
 import { nowRow } from "./rails";
 import { readSavedData } from "./savedData";
-import { SAVED_CLOSE_MARKER, SAVED_REVIEW_MARKER, savedAsks } from "./scenarios/savedAsks";
+import {
+  SAVED_CLOSE_MARKER,
+  SAVED_MERGE_MARKER,
+  SAVED_REPLACE_MARKER,
+  SAVED_REVIEW_MARKER,
+  savedAsks,
+} from "./scenarios/savedAsks";
 import { pressKey } from "./windowKeys";
 
 /**
@@ -57,6 +63,7 @@ function ledger() {
     name: "ledger",
     setupKind: "init",
     delivery: "local-only",
+    autonomy: true,
     addedAt: 1,
   });
   const tasks = new TaskService({ db, strict: true });
@@ -84,6 +91,8 @@ function ledger() {
   return {
     userDataDir,
     started,
+    /** The commits on the project's main branch, newest first, by title. */
+    onMain: () => git(project, "log", "--format=%s", "main").split("\n"),
     seeded: () => db.close(),
     hold: () => writeFileSync(held, ""),
     letGo: () => rmSync(held, { force: true }),
@@ -143,7 +152,7 @@ test("a close and a review answer while Git waits, show on the row, and are carr
     await expect
       .poll(() => heard(launched).answers.filter((a) => a.includes(SAVED_ANSWER)))
       .toHaveLength(1);
-    await expect(nowRow(page, key)).toContainText(/Closing since /);
+    await expect(nowRow(page, key)).toContainText(/Closing\s+since /);
     expect(await detail(page, "export")).toMatchObject({ status: "active" });
     await page.screenshot({ path: test.info().outputPath("row-closing.png") });
 
@@ -198,12 +207,12 @@ test("a close only Git can refuse is told once, and the task keeps why", async (
     await expect
       .poll(() => heard(launched).answers.filter((a) => a.includes(SAVED_ANSWER)))
       .toHaveLength(1);
-    await expect(nowRow(page, key)).toContainText(/Closing since /);
+    await expect(nowRow(page, key)).toContainText(/Closing\s+since /);
 
     at.letGo();
     const told = () => heard(launched).told("The answer you were told to wait for");
     await expect.poll(told, { timeout: 30_000 }).toBe(1);
-    await expect(nowRow(page, key)).not.toContainText(/Closing since /);
+    await expect(nowRow(page, key)).not.toContainText(/Closing\s+since /);
     expect(await detail(page, "legend")).toMatchObject({ status: "active" });
     const notes = readSavedData(at.userDataDir, (db) =>
       (
@@ -212,7 +221,9 @@ test("a close only Git can refuse is told once, and the task keeps why", async (
           .all() as { text: string }[]
       ).map(({ text }) => text),
     );
-    expect(notes.filter((text) => text.includes("holds work that is not merged"))).toHaveLength(1);
+    const why = notes.filter((text) => text.includes("holds work that is not merged"));
+    expect(why).toHaveLength(1);
+    expect(why[0]).toMatch(/^Not closed\. /);
 
     await ask(page, "Thanks, carry on.");
     await expect.poll(() => heard(launched).told("Thanks, carry on.")).toBeGreaterThan(0);
@@ -259,5 +270,74 @@ test("a close still waiting when the app quits is carried out once by the next r
     expect(heard(second).told("The answer you were told to wait for")).toBe(0);
   } finally {
     await second.close();
+  }
+});
+
+test("a merge still waiting when the app quits is made once by the next run", async () => {
+  const at = ledger();
+  at.started("legend", "Keep the legend inside the chart", true);
+  at.seeded();
+  const first = await at.launch();
+  try {
+    await expect(promptInput(first.page)).toBeEnabled({ timeout: 30_000 });
+    const key = await keyOf(first.page, "legend");
+    at.hold();
+    await ask(first.page, `${SAVED_MERGE_MARKER}legend`);
+    await expect
+      .poll(() => heard(first).answers.filter((a) => a.includes(SAVED_ANSWER)))
+      .toHaveLength(1);
+    await expect(nowRow(first.page, key)).toContainText(/Merging\s+since /);
+    expect(await detail(first.page, "legend")).toMatchObject({ status: "active" });
+  } finally {
+    await first.close();
+    at.letGo();
+  }
+  const before = at.onMain();
+  for (let run = 0; run < 2; run += 1) {
+    const next = await at.launch();
+    try {
+      await expect
+        .poll(() => detail(next.page, "legend"), { timeout: 30_000 })
+        .toMatchObject({ status: "done", closedReason: "landed" });
+      expect(heard(next).told("The answer you were told to wait for")).toBe(0);
+    } finally {
+      await next.close();
+    }
+    // One commit more on main, in this run and in the one after it.
+    expect(at.onMain()).toHaveLength(before.length + 1);
+  }
+});
+
+test("another attempt answers at once, closes the one it replaces and is filed once", async () => {
+  const at = ledger();
+  at.started("legend", "Keep the legend inside the chart", true);
+  at.seeded();
+  const launched = await at.launch();
+  try {
+    const { page } = launched;
+    await expect(promptInput(page)).toBeEnabled({ timeout: 30_000 });
+    const old = await keyOf(page, "legend");
+    at.hold();
+    await ask(page, `${SAVED_REPLACE_MARKER}legend`);
+    await expect
+      .poll(() => heard(launched).answers.filter((a) => a.includes(SAVED_ANSWER)))
+      .toHaveLength(1);
+    at.letGo();
+    await expect
+      .poll(() => detail(page, "legend"), { timeout: 30_000 })
+      .toMatchObject({ status: "dropped", closedReason: "superseded" });
+    const attempts = (await page.evaluate(() => window.infinitary.tasks.board())).tasks.filter(
+      (task) => task.id !== "legend" && task.title === "Keep the legend inside the chart",
+    );
+    expect(attempts).toHaveLength(1);
+    const escalated = readSavedData(at.userDataDir, (db) =>
+      db.prepare("SELECT task_id, text FROM task_events WHERE kind = 'escalated'").all(),
+    ) as { task_id: string; text: string }[];
+    expect(escalated).toHaveLength(2);
+    expect(escalated.find((row) => row.task_id !== "legend")?.text).toContain(old);
+    expect(heard(launched).told("The answer you were told to wait for")).toBe(0);
+  } finally {
+    at.letGo();
+    await launched.close();
   }
 });

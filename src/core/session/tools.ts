@@ -6,6 +6,7 @@ import type { CheckChangeInput } from "@shared/checkRepair";
 import type { CrewResponse } from "@shared/crewResponses";
 import type { CrewSpeed, SpeedSelection } from "@shared/crewSpeed";
 import type { FmUsage } from "@shared/events";
+import type { Said } from "@shared/i18n/said";
 import type { ImageGenerationChoice } from "@shared/imageGeneration";
 import type { SqlAnswer, SqlViewName } from "@shared/personal/contracts";
 import type { PlanPart } from "@shared/planParts";
@@ -800,6 +801,8 @@ export type ToolOutput = {
    * out, the first mate is told the answer.
    */
   plain?: true;
+  /** The fact a refusal's text was worded from, which a task's Activity words in the reader's language. */
+  said?: Said;
 };
 
 export type ToolRun = (params: unknown, signal?: AbortSignal) => Promise<ToolOutput>;
@@ -837,7 +840,13 @@ export type SavedStep = {
  */
 export type FirstStep =
   | { save: SavedStep; answer?: never }
-  | { answer: ToolOutput; on?: SavedStep["on"]; save?: never }
+  | {
+      answer: ToolOutput;
+      on?: SavedStep["on"];
+      /** What to save instead while a move, or its cancel, is saved ahead and will change what this read. */
+      behindMove?: SavedStep;
+      save?: never;
+    }
   | undefined;
 
 /**

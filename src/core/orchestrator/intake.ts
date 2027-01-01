@@ -1046,6 +1046,14 @@ export class TaskIntake {
   private async applyEscalation(plan: EscalationPlan, freshId: string): Promise<void> {
     const fresh = this.options.tasks.get(freshId);
     if (!fresh) return;
+    this.recordEscalation(plan, fresh);
+    await this.supersedeAttempt(plan.previous.id, fresh.key || fresh.id);
+  }
+
+  private recordEscalation(
+    plan: Pick<EscalationPlan, "previous" | "stamp">,
+    fresh: TaskRecord,
+  ): void {
     // The captain's chosen link: provenance only. A discovered-from edge
     // gates no readiness and holds no close; the fresh attempt's start waits
     // for the close below through the spawn's `after` instead.
@@ -1056,7 +1064,26 @@ export class TaskIntake {
       attempt: plan.stamp.attempt,
       tier: plan.stamp.floor,
     });
-    await this.supersedeAttempt(plan.previous.id, fresh.key || fresh.id);
+  }
+
+  /**
+   * The rest of an escalation whose fresh row was filed before the app
+   * closed (`savedAsks.ts`): the rejected attempt closes as it would have,
+   * and one that closed without its pull request closes that too. What is
+   * already done is not done again.
+   */
+  async finishEscalation(freshId: string): Promise<void> {
+    const { tasks } = this.options;
+    const fresh = tasks.get(freshId);
+    const stamp = fresh?.shape?.escalation;
+    const previous = stamp && tasks.resolve(stamp.from);
+    if (!fresh || !previous) return;
+    if (!TaskService.isClosed(previous)) {
+      if (tasks.eventsOfKinds(freshId, ["escalated"]).length === 0)
+        this.recordEscalation({ previous, stamp }, fresh);
+      await this.supersedeAttempt(previous.id, fresh.key || fresh.id);
+    } else if (previous.closedReason === "superseded")
+      await this.host.settling.closing.closeOpenPullRequest(previous.id);
   }
 
   /**

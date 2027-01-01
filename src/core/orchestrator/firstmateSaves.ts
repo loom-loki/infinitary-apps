@@ -1,5 +1,7 @@
+import type { Said } from "@shared/i18n/said";
 import { onceOnDisk } from "../session/onceOnDisk";
 import type { BoundTool, FirstStep, ToolOutput } from "../session/tools";
+import { savedAskNotDoneSaid } from "../tasks/savedAskLine";
 import type { TaskService } from "../tasks/taskService";
 import type { AskCapture, AskSource } from "./askCapture";
 import { CommandWaits, type CommandWaitsHost, commandStore } from "./commandWaits";
@@ -102,11 +104,15 @@ export class FirstmateSaves {
   }
 }
 
-/** The task keeps why what was asked of it was not done, unless the refusal itself kept it there. */
-function noteNotDone(tasks: TaskService, { on }: SavedAsk, why: string): void {
-  if (!("task" in on) || !tasks.get(on.task)) return;
+/** The task keeps what was asked of it and did not happen, with why, unless the refusal itself kept it there. */
+function noteNotDone(
+  tasks: TaskService,
+  { on, kind }: SavedAsk,
+  why: { text: string; said?: Said },
+): void {
+  if (!("task" in on) || kind === "batch" || !tasks.get(on.task)) return;
   const noted = tasks.eventsOfKinds(on.task, ["note"]).at(-1)?.text;
-  if (noted !== why) tasks.note(on.task, why, { news: true });
+  if (noted !== why.text) tasks.note(on.task, savedAskNotDoneSaid(kind, why), { news: true });
 }
 
 /** What a saving tool's steps need of the first mate's tool host. */
@@ -117,8 +123,8 @@ export type StepsHost = {
   refused(params: unknown): string | undefined;
   /** Runs work as the turn it was asked in. */
   inTurn<T>(turn: SavedTurn, work: () => T): T;
-  /** What an ask whose effect was made before the app closed still has to say. */
-  leftToSay(ask: SavedAsk): string | undefined;
+  /** Goes on with what the effect an earlier run of the app made still leaves to do, and answers what it has to say. */
+  finish(ask: SavedAsk): Promise<string | undefined>;
   /** The effect is the turn's action and its message's work, as the tool itself records it. */
   credit(ask: SavedAsk): void;
 };
@@ -153,9 +159,9 @@ export function savingSteps(
       return readAsAsked(ask, await asAsked(ask, () => tool.run(ask.params, signal)));
     },
     resumed: (ask) =>
-      asAsked(ask, () => {
+      asAsked(ask, async () => {
         host.credit(ask);
-        const text = host.leftToSay(ask);
+        const text = await host.finish(ask);
         return text ? { text } : { text: "", plain: true };
       }),
   };

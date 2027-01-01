@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Said } from "@shared/i18n/said";
 import { type AskEffect, hearingEffects } from "../askEffect";
 import { capWithOverflow } from "../overflow";
 import { formatServedLocalTime } from "../prompts/timeZone";
@@ -31,8 +32,8 @@ export type SavingSteps = {
   first(params: unknown): { step: FirstStep; input: Record<string, unknown>; source?: AskSource };
   /** The second step, on the source and turn the ask was saved with. */
   carry(ask: SavedAsk, signal: AbortSignal): Promise<ToolOutput>;
-  /** What an ask whose effect was made before the app closed still has to say. */
-  resumed(ask: SavedAsk): ToolOutput;
+  /** Finishes what an ask whose effect was made before the app closed left open, and answers what it still has to say. */
+  resumed(ask: SavedAsk): ToolOutput | Promise<ToolOutput>;
 };
 
 export type SavedAskStore = {
@@ -56,7 +57,7 @@ export type SavedAsksHost = {
   /** The task's key or the project's name. */
   nameOf(on: SavedStep["on"]): string;
   /** An ask that did not take effect: the task keeps why, in the write that queues its message. */
-  notDone(ask: SavedAsk, why: string): void;
+  notDone(ask: SavedAsk, why: { text: string; said?: Said }): void;
   /** An ask was saved or ended: its task's row shows it or stops showing it. */
   changed(on: SavedStep["on"]): void;
   drain(): void;
@@ -89,6 +90,9 @@ const UNDERWAY: Readonly<Record<SavedAskKind, string>> = {
   replace: "starting another attempt",
   batch: "answering its held batch",
 };
+
+/** The asks that change what the record says of a move, so a move asked behind one is read only when its turn comes. */
+const MOVES: ReadonlySet<SavedAskKind> = new Set(["move", "move-cancel"]);
 
 /** The tools that answer in place and in prose about one task, and then also say what is saved on it. */
 const SAYS_UNDERWAY: ReadonlySet<string> = new Set([
@@ -153,19 +157,25 @@ export class SavedAsks {
   private ask(tool: BoundTool, steps: SavingSteps, params: unknown): ToolOutput | undefined {
     const call = callOf(tool.name, params);
     const saved = this.host.store().saved();
-    const same = saved.find(({ key }) => key === call.key);
-    if (same) return this.alreadySaved(same);
+    // The same ask again has nothing to do only while nothing else was asked after it.
+    const same = saved.findLast(({ key }) => key === call.key);
+    if (same && saved.findLast(({ on }) => laneOf(on) === laneOf(same.on)) === same)
+      return this.alreadySaved(same);
     const { step, input, source } = steps.first(params);
     if (!step) return undefined;
-    if (step.answer) {
-      const { on: about } = step;
-      const ahead = about && saved.find(({ on }) => laneOf(on) === laneOf(about));
-      return ahead
-        ? { ...step.answer, text: `${step.answer.text} ${this.underway(ahead)}.` }
+    const about = step.save ? step.save.on : step.on;
+    const ahead = about ? saved.filter((ask) => laneOf(ask.on) === laneOf(about)) : [];
+    // What the record says of a move changes once the one saved ahead is carried out.
+    const save =
+      step.save ?? (ahead.some((ask) => MOVES.has(ask.kind)) ? step.behindMove : undefined);
+    if (step.answer && !save) {
+      const [oldest] = ahead;
+      return oldest
+        ? { ...step.answer, text: `${step.answer.text} ${this.underway(oldest)}.` }
         : step.answer;
     }
-    const { on, kind, head, note } = step.save;
-    const ahead = saved.filter((ask) => laneOf(ask.on) === laneOf(on));
+    if (!save) return undefined;
+    const { on, kind, head, note } = save;
     const ending = ENDS.has(kind) ? ahead.find((ask) => ENDS.has(ask.kind)) : undefined;
     if (ending) return this.alreadySaved(ending);
     const ask: SavedAsk = {
@@ -308,7 +318,8 @@ export class SavedAsks {
         () => {
           const done = this.saved(ask.id)?.took !== undefined;
           this.replace(ask.id);
-          if (!done) this.host.notDone(ask, text);
+          const said = failed ? undefined : outcome.output.said;
+          if (!done) this.host.notDone(ask, { text, ...(said ? { said } : {}) });
         },
       );
       this.host.drain();

@@ -4,10 +4,14 @@ import type { Scenario } from "../mockProvider";
 export const SAVED_CLOSE_MARKER = "close this task as finished: ";
 /** The first mate starts a review of the task with the id that follows. */
 export const SAVED_REVIEW_MARKER = "start the review of this task: ";
+/** The first mate merges the task with the id that follows on this computer. */
+export const SAVED_MERGE_MARKER = "merge this task: ";
+/** The first mate starts another attempt at the task with the id that follows. */
+export const SAVED_REPLACE_MARKER = "not good enough, try this task again: ";
 
 /**
- * A first mate that closes a task or starts its review on the captain's
- * words, by the id they name, and says one line once the command answered.
+ * A first mate that closes or merges a task, or starts its review or another
+ * attempt at it, on the captain's words, by the id they name, and says one line once the command answered.
  * A reviewer the review starts stays at work.
  */
 export const savedAsks: Scenario =
@@ -30,6 +34,32 @@ export const savedAsks: Scenario =
               why: "finished",
               evidence: "The export opens in a spreadsheet.",
               closing_sentence: "The export is done.",
+            },
+          },
+        ],
+      };
+    const merges = named(SAVED_MERGE_MARKER);
+    if (merges)
+      return {
+        calls: [
+          {
+            name: "settle_task",
+            args: { task_id: merges, mode: "land", closing_sentence: "The legend is merged." },
+          },
+        ],
+      };
+    const replaces = named(SAVED_REPLACE_MARKER);
+    if (replaces)
+      return {
+        calls: [
+          {
+            name: "spawn_crewmate",
+            args: {
+              title: "Keep the legend inside the chart",
+              goal: "The legend stays inside the chart at every width.",
+              user_words: "not good enough, try this task again",
+              repo_id: "repo-ledger",
+              shape: { kind: "fix", escalate_from: replaces },
             },
           },
         ],
