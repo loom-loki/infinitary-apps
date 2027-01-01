@@ -1069,8 +1069,8 @@ export class TaskIntake {
   /**
    * The rest of an escalation whose fresh row was filed before the app
    * closed (`savedAsks.ts`): the rejected attempt closes as it would have,
-   * and one that closed without its pull request closes that too. What is
-   * already done is not done again.
+   * and one already closed goes on from its pull request. What is already
+   * done is not done again.
    */
   async finishEscalation(freshId: string): Promise<void> {
     const { tasks } = this.options;
@@ -1078,12 +1078,15 @@ export class TaskIntake {
     const stamp = fresh?.shape?.escalation;
     const previous = stamp && tasks.resolve(stamp.from);
     if (!fresh || !previous) return;
+    if (tasks.eventsOfKinds(freshId, ["escalated"]).length === 0)
+      this.recordEscalation({ previous, stamp }, fresh);
     if (!TaskService.isClosed(previous)) {
-      if (tasks.eventsOfKinds(freshId, ["escalated"]).length === 0)
-        this.recordEscalation({ previous, stamp }, fresh);
       await this.supersedeAttempt(previous.id, fresh.key || fresh.id);
-    } else if (previous.closedReason === "superseded")
+      return;
+    }
+    if (previous.closedReason === "superseded")
       await this.host.settling.closing.closeOpenPullRequest(previous.id);
+    await this.clearSuperseded(previous);
   }
 
   /**
@@ -1133,10 +1136,15 @@ export class TaskIntake {
       void this.host.settling.closing.retireWorkspace(taskId, { keepAlways: true });
       this.options.inbox.purgeTask(taskId);
     }
-    this.host.cards.retireTaskCards(taskId, "superseded");
+    await this.clearSuperseded(record);
+  }
+
+  /** What goes with an attempt another one replaced: its cards, its reviews and what waited on it. */
+  private async clearSuperseded({ id, title }: TaskRecord): Promise<void> {
+    this.host.cards.retireTaskCards(id, "superseded");
     this.host.cards.scheduleBroadcast();
     this.host.broadcastCrewCounts();
-    await this.host.settling.closing.retireDeliveryChildren(taskId, record.title);
+    await this.host.settling.closing.retireDeliveryChildren(id, title);
     void this.host.sweepGates(this.host.now());
   }
 

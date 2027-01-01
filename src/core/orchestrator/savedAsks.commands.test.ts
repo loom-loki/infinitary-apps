@@ -1,3 +1,4 @@
+import { softHoldWords } from "@shared/holds";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -11,12 +12,16 @@ import { deferred } from "../../../tests/helpers/deferred";
 import { heldTools } from "../../../tests/helpers/fakeSession";
 import {
   carriedOut,
+  crewCard,
   fakeClockEachTest,
   setup,
   tick,
 } from "../../../tests/helpers/firstmateHarness";
+import { inSeatCommands } from "../axi/appToolWords";
 import { LEFTOVER_LOOK_MS } from "../batches/leftovers";
 import type { CrewMachines } from "../placed/crewMachines";
+import { savedAskNotDoneSaid } from "../tasks/savedAskLine";
+import type { TaskService } from "../tasks/taskService";
 
 fakeClockEachTest();
 
@@ -113,10 +118,9 @@ describe("a move of a started task", () => {
     expect(f.told()).toHaveLength(1);
     // The task's Activity says what did not happen in the reader's language, with why under it.
     const notes = f.tasks.eventsOfKinds("export", ["note"]);
-    const [note, ...more] = notes.filter(({ text }) => text.startsWith("Its move did not start. "));
+    const [note, ...more] = notes.filter(({ text }) => text.includes("cannot move: "));
     expect(more).toEqual([]);
-    expect(note?.text).toContain("cannot move");
-    expect(note?.data).toMatchObject({ news: true, said: { m: "taskSavedAskNotMoveStarted" } });
+    expect(note?.data).toMatchObject({ news: true, said: { m: "crewmateMoveCannot" } });
     expect(f.tasks.get("export")?.shape?.computer_move).toBeUndefined();
   });
 
@@ -162,13 +166,53 @@ describe("a move of a started task", () => {
   });
 });
 
+describe("a merge the record alone refuses", () => {
+  it("is refused in place, saving nothing, while a part is still open", async () => {
+    const f = await asked({
+      seedTasks: [
+        { id: "export", title: "Add a CSV export", status: "idle", branch: "fm/task-export" },
+        { id: "part", title: "Quote the commas", status: "queued", parentId: "export" },
+      ],
+    });
+    const text = await f.run("settle_task", {
+      task_id: "export",
+      mode: "land",
+      closing_sentence: "The export writes a CSV file.",
+    });
+    expect(text).toContain('"Quote the commas"');
+    expect(f.settings.getFirstmateSavedAsks()).toEqual([]);
+    await f.endTurn();
+    expect(f.told()).toEqual([]);
+  });
+});
+
+describe("a close only Git can refuse", () => {
+  it("keeps why on the task without the words that tell the first mate what to run", () => {
+    const why = "Cannot close: its work is not merged.";
+    const text = `${why} ${inSeatCommands(softHoldWords("proof", "firstmate"))}`;
+    expect(savedAskNotDoneSaid("close", { text })).toEqual({
+      m: "taskSavedAskNotClosed",
+      a: { why },
+    });
+  });
+});
+
 describe("another attempt whose app closed before the one it replaces did", () => {
-  it("closes the replaced attempt in the next run and tells nobody", async () => {
+  /** The app closed after the new attempt was filed, and after `closed` too where a case says so. */
+  async function nextRun(closed?: (tasks: TaskService) => void) {
     const shape = { kind: "fix", kind_source: "firstmate:declared" } as const;
     const f = setup({
       silent: true,
+      seedCards: [crewCard("card-first", "first", "Comma or tab?", "<p>Which one?</p>")],
       seedTasks: [
         { id: "first", title: "Add a CSV export", status: "idle", outcome: "Done.", shape },
+        {
+          id: "check",
+          title: "Review the CSV export",
+          status: "idle",
+          parentId: "first",
+          shape: { kind: "review", kind_source: "host:review" },
+        },
         {
           id: "second",
           title: "Add a CSV export",
@@ -198,12 +242,23 @@ describe("another attempt whose app closed before the one it replaces did", () =
         turn: { messages: [], read: [], sourcesRead: [], toldChoices: [] },
       },
     ]);
+    closed?.(f.tasks);
     f.agent.startDeliveryAtBoot();
     expect(await carriedOut(f)).toBeUndefined();
     expect(f.tasks.get("first")).toMatchObject({ status: "dropped", closedReason: "superseded" });
+    expect(f.tasks.get("check")).toMatchObject({ status: "dropped", closedReason: "superseded" });
+    expect(f.supervisor.cards.get("card-first")).toBeUndefined();
     expect(f.tasks.eventsOfKinds("second", ["escalated"])).toHaveLength(1);
     expect(f.tasks.get("second")).toMatchObject({ status: "open" });
-  });
+  }
+
+  it("closes the replaced attempt in the next run, with its card and review, and tells nobody", () =>
+    nextRun());
+
+  it("takes down the card and the review of one closed while its pull request was still closing", () =>
+    nextRun((tasks) =>
+      tasks.close("first", { status: "dropped", reason: "superseded", actor: "captain" }),
+    ));
 });
 
 describe("a held batch's answer", () => {

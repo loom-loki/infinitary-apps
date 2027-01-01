@@ -1,4 +1,5 @@
 import type { Said } from "@shared/i18n/said";
+import { refusalRead } from "../axi/appToolWords";
 import { onceOnDisk } from "../session/onceOnDisk";
 import type { BoundTool, FirstStep, ToolOutput } from "../session/tools";
 import { savedAskNotDoneSaid } from "../tasks/savedAskLine";
@@ -112,7 +113,8 @@ function noteNotDone(
 ): void {
   if (!("task" in on) || kind === "batch" || !tasks.get(on.task)) return;
   const noted = tasks.eventsOfKinds(on.task, ["note"]).at(-1)?.text;
-  if (noted !== why.text) tasks.note(on.task, savedAskNotDoneSaid(kind, why), { news: true });
+  if (noted !== refusalRead(why.text))
+    tasks.note(on.task, savedAskNotDoneSaid(kind, why), { news: true });
 }
 
 /** What a saving tool's steps need of the first mate's tool host. */

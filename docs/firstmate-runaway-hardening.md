@@ -98,7 +98,8 @@ and `app_change`'s `project-batch-answer`.
 
 - **The first step waits on nothing.**
   It reads only the app's own record and returns no promise, so its type keeps a wait out.
-  It refuses what the record can refuse, such as a task already closed, a missing reason, an open question or a computer that is out of reach, or it saves the ask, and the turn goes on.
+  It refuses what the record can refuse, or it saves the ask, and the turn goes on.
+  The record can refuse a task already closed, a missing reason, an open question, a part still open or a computer that is out of reach.
 - **One owner carries saved asks out.**
   `SavedAsks` (`src/core/orchestrator/savedAsks.ts`) runs the second step behind the answer, beside `CommandWaits`, which still bounds the first.
   Asks on one task run one at a time in the order given; asks on different tasks do not wait for each other.

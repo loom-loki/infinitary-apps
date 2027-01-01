@@ -8,6 +8,7 @@ import {
   wordSaid,
 } from "@shared/i18n/said";
 import type { TaskView } from "@shared/tasks";
+import { refusalRead } from "../axi/appToolWords";
 import type { SavedAskKind } from "../session/tools";
 import { sinceWords } from "./queueWait";
 
@@ -39,13 +40,18 @@ const NOT_DONE: Readonly<Record<Exclude<SavedAskKind, "batch">, (why: string | S
     replace: (why) => said("taskSavedAskNotReplaced", { why }),
   };
 
-/** That an ask did not take effect, and why: the refusal's own fact where a line's fill holds it, else its words. */
+/**
+ * That an ask did not take effect, and why: the refusal's own fact in the line, or as the line when it
+ * is a whole sentence with a reason of its own; else its words, without what they tell the first mate to do.
+ */
 export function savedAskNotDoneSaid(
   kind: Exclude<SavedAskKind, "batch">,
   refusal: { text: string; said?: Said },
 ): Said {
-  const fact = saidPartSchema.safeParse(refusal.said);
-  return NOT_DONE[kind](fact.success ? fact.data : refusal.text);
+  const { said: own } = refusal;
+  if (!own) return NOT_DONE[kind](refusalRead(refusal.text));
+  const fact = saidPartSchema.safeParse(own);
+  return fact.success ? NOT_DONE[kind](fact.data) : own;
 }
 
 /** The line a task's row and record say while the app carries out what was asked of it. */
