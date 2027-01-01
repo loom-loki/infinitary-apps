@@ -461,7 +461,9 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
       });
       const noted = vi.spyOn(world.tasks, "note");
       world.retireCopy = () => workspace.retireTaskWorktree(copy);
-      world.removeCopy = () => workspace.removeTaskWorktree(copy);
+      world.removeCopy = async () => {
+        await workspace.removeTaskWorktree(copy);
+      };
       world.tasks.close(TASK, { status: "dropped", reason: "cancelled", actor: "captain" });
       const discard = { actor: "captain", reason: "discarded" } as const;
       expect(await world.drops.drop(TASK, discard)).toMatchObject({ ok: true });
