@@ -1,4 +1,4 @@
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { takeUpCarriedProxy } from "../core/helper/carriedProxy";
 import { hostPlatform } from "../core/platform";
@@ -179,21 +179,9 @@ if (word) {
   // screen, Dock icon, lock or core. The running app's door makes the link.
   const { app } = await import("electron");
   if (hostPlatform() === "darwin") app.setActivationPolicy("prohibited");
-  const { readManagedPolicy } = await import("../core/policy/managedPolicy");
-  const { POLICY_ADDRESS_FOLDER, policyUserAgent } = await import("../core/policy/policyAddress");
-  const { readStandIns } = await import("../core/standIns");
+  const { commandPolicy } = await import("./commandPolicy");
   const dataDir = await commandDataDir();
-  const result = await runLinkCommand(link, dataDir, undefined, async () => {
-    const policy = await readManagedPolicy({
-      standIns: readStandIns(app.isPackaged, process.env),
-      address: {
-        folder: join(dataDir, POLICY_ADDRESS_FOLDER),
-        userAgent: policyUserAgent(app.getVersion()),
-        loadOnly: true,
-      },
-    });
-    return policy.effective;
-  });
+  const result = await runLinkCommand(link, dataDir, undefined, () => commandPolicy(dataDir));
   if (result.out) await new Promise((done) => process.stdout.write(result.out, done));
   if (result.error) await new Promise((done) => process.stderr.write(result.error, done));
   process.exit(result.code);

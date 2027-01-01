@@ -413,7 +413,9 @@ describe("ipc contract", () => {
       "inf:devices:reach-at",
       "inf:devices:screen-sharing",
       "inf:devices:secret-recovery",
+      "inf:devices:set-up-do",
       "inf:devices:set-up-here",
+      "inf:devices:set-up-run",
       // Try again on a Mac whose work could not be set up (docs/view.md, "A Mac that runs work").
       "inf:devices:set-up-work",
       "inf:devices:show-first-mate",
@@ -496,6 +498,8 @@ describe("ipc contract", () => {
       "inf:cards:notified",
       "inf:devices:this-mac",
       "inf:devices:first-mates",
+      // The setup of a first mate on another computer, from any window.
+      "inf:devices:set-up",
       "inf:devices:local-tailscale",
       "inf:keyboard:command",
       // INF-3547's accepted plan, piece 2: a movement key handed to the frame holding focus.
