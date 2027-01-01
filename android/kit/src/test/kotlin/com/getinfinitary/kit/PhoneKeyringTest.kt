@@ -78,7 +78,8 @@ class PhoneKeyringTest {
                         cases += 1
                     }
         assertEquals(210, cases)
-        assertEquals(3, sends)
+        // Three typed pairs unlock a locked keyring; one makes a missing one.
+        assertEquals(4, sends)
     }
 
     @Test fun eachAnswerIsSaid() = runTest {

@@ -70,7 +70,8 @@ import Testing
             }
         }
         #expect(cases == 210)
-        #expect(sends == 3)
+        // Three typed pairs unlock a locked keyring; one makes a missing one.
+        #expect(sends == 4)
     }
 
     @Test func eachAnswerIsSaid() async throws {
