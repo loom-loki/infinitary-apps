@@ -148977,6 +148977,22 @@
               "cols",
               "rows"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "const": "refused"
+              },
+              "words": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "words"
+            ]
           }
         ]
       }
@@ -149016,6 +149032,9 @@
         "properties": {
           "ok": {
             "type": "boolean"
+          },
+          "refused": {
+            "type": "string"
           }
         },
         "required": [
@@ -149064,6 +149083,9 @@
         "properties": {
           "ok": {
             "type": "boolean"
+          },
+          "refused": {
+            "type": "string"
           }
         },
         "required": [
