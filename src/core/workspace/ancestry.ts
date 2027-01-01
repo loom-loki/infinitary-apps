@@ -1,4 +1,4 @@
-import { git } from "./git";
+import { git, NO_LAZY_FETCH } from "./git";
 
 /** Those of `commits` that are in this clone. */
 export async function readableCommits(
@@ -6,9 +6,10 @@ export async function readableCommits(
   commits: readonly string[],
 ): Promise<string[]> {
   if (!commits.length) return [];
-  return (await git(repoDir, ["rev-list", "--ignore-missing", "--no-walk", ...commits]))
-    .split("\n")
-    .filter(Boolean);
+  const listed = await git(repoDir, ["rev-list", "--ignore-missing", "--no-walk", ...commits], {
+    env: NO_LAZY_FETCH,
+  });
+  return listed.split("\n").filter(Boolean);
 }
 
 /**
@@ -22,7 +23,8 @@ export async function heldIn(
 ): Promise<Set<string>> {
   const here = await readableCommits(repoDir, commits);
   if (!here.length) return new Set();
-  const outside = new Set((await git(repoDir, ["rev-list", ...here, `^${at}`])).split("\n"));
+  const listed = await git(repoDir, ["rev-list", ...here, `^${at}`], { env: NO_LAZY_FETCH });
+  const outside = new Set(listed.split("\n"));
   return new Set(here.filter((commit) => !outside.has(commit)));
 }
 

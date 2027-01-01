@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, rm, stat } from "node:fs/promises";
 import { dirname } from "node:path";
+import { resolveCommit } from "./changeReading";
 import { git } from "./git";
 
 /**
@@ -77,12 +78,8 @@ export async function takeBundle(
     throw new Error(`${to} does not point at ${sha} after the bundle was fetched.`);
 }
 
-export async function commitOf(repoDir: string, ref: string): Promise<string | null> {
-  try {
-    return (await git(repoDir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])) || null;
-  } catch {
-    return null;
-  }
+export function commitOf(repoDir: string, ref: string): Promise<string | null> {
+  return resolveCommit(repoDir, ref);
 }
 
 export function sha256Of(file: string): Promise<string> {
