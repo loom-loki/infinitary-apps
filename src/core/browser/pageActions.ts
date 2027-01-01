@@ -9,7 +9,7 @@ import {
   type BrowserActInput,
   type BrowserAnswer,
   DID_NAME_MAX,
-  HIDDEN_PAGE_WORDS,
+  hiddenWords,
   invalid,
   labelOf,
   nameOf,
@@ -55,7 +55,7 @@ export class PageActions {
     const browser = this.core.browsers.get(taskId);
     if (!browser) return commands.noBrowser(taskId);
     // Nothing is pressed or typed on a page the crewmate cannot see.
-    if (browser.current.hidden) return refused(HIDDEN_PAGE_WORDS);
+    if (browser.current.hidden) return refused(hiddenWords(browser.current));
     const actedPage = browser.current;
     const page = actedPage.page;
     const needsRef = ["click", "type", "select", "set", "hover", "drag"].includes(input.action);
