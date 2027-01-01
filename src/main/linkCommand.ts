@@ -21,7 +21,7 @@ import {
 import { NETWORK_KINDS, type RemotePolicy, someRemoteAllowed } from "@shared/remoteAccess";
 import { remotePolicyLine } from "@shared/remoteAccessWords";
 import { GET_APP_PAGE } from "@shared/sitePages";
-import { lockHolder, processAlive } from "./runCommand";
+import { lockHolder } from "./runCommand";
 import { commandWords } from "./workCommand";
 
 /**
@@ -90,7 +90,7 @@ export type LinkAnswer =
 export async function askForLink(
   dataDir: string,
   asked: LinkCommandFor,
-  alive: (pid: number) => boolean = processAlive,
+  alive?: (pid: number) => boolean,
   platform: string = hostPlatform(),
 ): Promise<LinkAnswer> {
   const door = readDoor(join(dataDir, PHONE_DOOR_FOLDER));
@@ -99,10 +99,9 @@ export async function askForLink(
     if (answered) return answered;
   }
   if (existsSync(join(dataDir, "joined", "home.json"))) return { kind: "controls" };
-  const holder = lockHolder(dataDir, platform);
-  return holder === undefined || (holder !== null && alive(holder))
-    ? { kind: "no-answer" }
-    : { kind: "not-running" };
+  return lockHolder(dataDir, platform, alive) === null
+    ? { kind: "not-running" }
+    : { kind: "no-answer" };
 }
 
 type Door = { address: string; key: string };

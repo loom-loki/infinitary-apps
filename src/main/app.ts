@@ -19,6 +19,7 @@ import {
 import { carriedProxy } from "@core/helper/carriedProxy";
 import { grantFollowed } from "@core/helper/fromWindow";
 import { folderHolder } from "@core/helper/lock";
+import { noteLockHolder } from "@core/helper/runHolder";
 import { workForUpdate } from "@core/helper/workForUpdate";
 import { ArrivingHeldError } from "@core/homeMove/arrivingHeld";
 import { arrivingHere } from "@core/homeMove/arrivingState";
@@ -151,7 +152,6 @@ import {
   lockHeldByAnother,
   lockHolder,
   ownedRunOf,
-  processAlive,
   programIdentity,
   RUN_REFUSED_EXIT,
   RUN_WORDS,
@@ -625,10 +625,7 @@ export async function startApp(
   // this launch only focuses it, and a command started now could not open it.
   // Where the lock names no holder (Windows' own lock), a held one is a window's too.
   const holder = lockHolder(dataDir);
-  const heldByWindow =
-    holder === undefined
-      ? hostPlatform() === "win32"
-      : typeof holder === "number" && processAlive(holder);
+  const heldByWindow = holder === undefined ? hostPlatform() === "win32" : holder !== null;
   // An installed app on a Windows PC with no Git yet offers it first
   // (./windowsGitSetup.ts), which a run cannot: this window runs its own
   // first mate, and the next window starts the command once Git is there.
@@ -664,11 +661,7 @@ export async function startApp(
   // throwaway profile's.
   const answerAsk = !windowless && !move && !besideRun ? randomBytes(8).toString("hex") : null;
   const lockAsk = answerAsk ? { windowAnswers: answerAsk, asker: process.pid } : undefined;
-  /** The live program the folder's lock names, by its link: null for none, undefined unnamed. */
-  const lockHolderNow = () => {
-    const pid = lockHolder(dataDir);
-    return typeof pid === "number" && !processAlive(pid) ? null : pid;
-  };
+  const lockHolderNow = () => lockHolder(dataDir);
   // The holder this launch's own ask reaches, read just before it, so a holder that takes the
   // lock after is asked too (`lockHolderKind`).
   const askedHolder = answerAsk ? lockHolderNow() : undefined;
@@ -719,6 +712,7 @@ export async function startApp(
       app.quit();
     }
   } else {
+    if (app.getPath("userData") === dataDir) noteLockHolder(dataDir);
     watchThroughShippedProgram();
     keepThroughShippedProgram();
     // A folder move's profile is thrown away, its crash files with it.
