@@ -149193,8 +149193,11 @@
                   "minLength": 1
                 },
                 "closed": {
-                  "type": "boolean",
-                  "const": true
+                  "type": "string",
+                  "enum": [
+                    "switch",
+                    "policy"
+                  ]
                 }
               },
               "required": [
@@ -149307,8 +149310,11 @@
                     "minLength": 1
                   },
                   "closed": {
-                    "type": "boolean",
-                    "const": true
+                    "type": "string",
+                    "enum": [
+                      "switch",
+                      "policy"
+                    ]
                   }
                 },
                 "required": [
@@ -217290,6 +217296,18 @@
                                       "properties": {
                                         "how": {
                                           "type": "string",
+                                          "const": "policy"
+                                        }
+                                      },
+                                      "required": [
+                                        "how"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "how": {
+                                          "type": "string",
                                           "const": "lost"
                                         }
                                       },
@@ -225426,6 +225444,18 @@
                       "how": {
                         "type": "string",
                         "const": "closed"
+                      }
+                    },
+                    "required": [
+                      "how"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "how": {
+                        "type": "string",
+                        "const": "policy"
                       }
                     },
                     "required": [
@@ -270051,6 +270081,18 @@
                 "how": {
                   "type": "string",
                   "const": "closed"
+                }
+              },
+              "required": [
+                "how"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "how": {
+                  "type": "string",
+                  "const": "policy"
                 }
               },
               "required": [
