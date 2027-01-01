@@ -91,7 +91,7 @@ class CardsKeyringJourney : SecretsJourney() {
         tap(By.res("keyring-notice-unlock"))
         requireVisible(By.res("keyring-password"), "Keyring password", 20_000).text = made
         picture("6-keyring-notice-sheet")
-        waitUntilEnabled(By.res("keyring-send"), "Unlock")
+        sendTakesAPress("Unlock")
         tap(By.res("keyring-send"))
         answerScreenLock()
         assertTrue("The notice stayed\n${dump()}", waitForGone(By.res("keyring-notice"), 20_000))
@@ -105,8 +105,13 @@ class CardsKeyringJourney : SecretsJourney() {
     private fun fill(password: String, again: String) {
         requireVisible(By.res("keyring-password"), "Keyring password", 20_000).text = password
         requireVisible(By.res("keyring-again"), "Keyring password again").text = again
-        waitUntilEnabled(By.res("keyring-send"), "Set up keyring")
+        sendTakesAPress("Set up keyring")
         settingsReveal(By.res("keyring-send"), "Set up keyring").tapWhenStill()
+    }
+
+    /** `waitUntilEnabled` waits for the shown card, which stands behind Settings and the notice's sheet. */
+    private fun sendTakesAPress(why: String) {
+        eventually("$why never took a press", 20_000) { device.findObject(By.res("keyring-send"))?.isEnabled == true }
     }
 
     private fun says(words: String) {
