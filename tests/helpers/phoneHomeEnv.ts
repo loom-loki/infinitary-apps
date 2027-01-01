@@ -1,4 +1,6 @@
+import { absentKeychain, type HostCapabilities } from "@core/host";
 import { standInDnsSd } from "./dnsSdStandIn";
+import { phonePreviewDrawer } from "./phoneShareCard";
 
 /** What one part's home starts with beyond every other part's. */
 export type PhoneHomeStarts = {
@@ -11,7 +13,7 @@ export type PhoneHomeStarts = {
   call?: boolean;
   /** The real command process, without which no crewmate is given a browser (tests/helpers/phoneBrowser.ts). */
   browser?: boolean;
-  /** A Linux server with no screen and no keyring yet (`tests/helpers/phoneKeyring.ts`). */
+  /** A Linux server with no screen and no secret store yet (`tests/helpers/phoneKeyring.ts`). */
   keyring?: boolean;
 };
 
@@ -23,3 +25,17 @@ export function setPhoneHomeEnv(port: number): void {
   process.env.INFINITARY_CONNECTION_LOOPBACK_PORT = String(port);
   process.env.INFINITARY_DNS_SD = standInDnsSd([]);
 }
+
+/** What a phone test home's computer answers for the parts of the app no phone part reads. */
+export const phoneHomeStandIns = {
+  openExternal: async () => {
+    throw new Error("The phone test home never opens an external page");
+  },
+  notifications: { supported: () => false, focused: () => false, show: () => {} },
+  presence: { getStartAtLogin: () => false, setStartAtLogin: () => {}, setShowInDock: () => {} },
+  voice: { modelReady: async () => false, ensureModel: async () => {} },
+  keychain: absentKeychain,
+  linkPreview: phonePreviewDrawer,
+  // INF-9469: keep the phone test home off the host disk so a filling CI disk never raises a warning.
+  diskDiscovery: async (paths) => new Map(paths.map((path) => [path, null])),
+} satisfies Partial<HostCapabilities>;

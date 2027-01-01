@@ -23,17 +23,19 @@ function fixture(options: { linux?: boolean; sealed?: boolean } = {}) {
   const raised: Raised[] = [];
   const changed = vi.fn();
   let hold: Promise<void> | undefined;
+  let owner: ProtectedSecrets | undefined;
   const start = () =>
     new SecretsSettings({
       open: async (initialize) => {
         await hold;
-        return ProtectedSecrets.open({
+        owner = await ProtectedSecrets.open({
           dir,
           custody,
           initialize,
           environment: () => ({}),
           authentication: { available: async () => true, confirm: async () => true },
         });
+        return owner;
       },
       ...(options.linux === false ? {} : { keyringPassword: keyring }),
       ...(options.sealed
@@ -54,6 +56,10 @@ function fixture(options: { linux?: boolean; sealed?: boolean } = {}) {
     changed,
     settings,
     start,
+    owner: () => {
+      if (!owner) throw new Error("Secrets was never opened.");
+      return owner;
+    },
     holdOpening: (until: Promise<void>) => {
       hold = until;
     },
@@ -196,5 +202,56 @@ describe("the keyring password from a phone", () => {
     expect(f.raised[1]?.body).not.toContain("no screen");
     // Nothing the ask's card, or any other, says holds the password.
     expect(JSON.stringify(f.raised)).not.toContain("chosen-password");
+  });
+
+  // Review of piece keyring-from-phone: each of these read as a keyring not answering.
+  it("asks the phone nothing while Secrets is started over", async () => {
+    const f = fixture();
+    await f.keepOne();
+    f.custody.slots.clear();
+    const write = f.custody.write;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const writes = vi.spyOn(f.custody, "write").mockImplementation(async (slot, bytes) => {
+      await held;
+      return write(slot, bytes);
+    });
+    const replaced = f.settings.action({ kind: "start-over" });
+    await vi.waitFor(() => expect(writes).toHaveBeenCalled());
+    const during = await f.read();
+    expect(during.availability).toBe("unavailable");
+    expect(during.store).toBeUndefined();
+    release();
+    expect((await replaced).availability).toBe("available");
+  });
+
+  it("names restarting Infinitary once a save could not be confirmed, and takes no password then", async () => {
+    const f = fixture();
+    await f.keepOne();
+    const owner = f.owner();
+    const proposal = owner.proposeAuthority({ rules: [], devices: [] });
+    if (!proposal) throw new Error("No fixture authority.");
+    const proof = await owner.confirmAuthority(proposal.digest, Date.now() + 300_000, "Save rules");
+    vi.spyOn(f.custody, "write").mockRejectedValue(new Error("Invented lost reply."));
+    await expect(owner.saveAuthority(proposal.authority, proof)).rejects.toThrow("lost reply");
+    expect((await f.read()).store).toEqual({ state: "restart", takesPassword: false });
+    expect(await f.open(PASSWORD)).toEqual({ answer: "restart" });
+    expect(f.keyring.sent).toEqual([]);
+  });
+
+  it("names the computer's own screen on the card where the store takes no typed password", async () => {
+    const f = fixture();
+    await f.keepOne();
+    f.custody.state = "locked";
+    f.keyring.gnome = false;
+    await f.settings.askToKeep("task-1", {
+      id: "deploy-key",
+      reason: "To deploy the site",
+      secrets: [{ name: "DEPLOY_KEY" }],
+    });
+    expect(f.raised.at(-1)?.body).toContain("opens its secret store.");
+    expect(f.raised.at(-1)?.body).not.toContain("password");
   });
 });

@@ -28,12 +28,24 @@ class CardsKeyringJourney : SecretsJourney() {
         val start = home("keyring-state", method = "GET")
         val made = start.getString("made")
         val wrong = start.getString("wrong")
-        assertTrue("$start", start.getBoolean("missing"))
+        assertFalse("$start", start.getBoolean("missing"))
+
+        // No store yet: the page shows its install line, and reads the store again once the line ran there.
+        openPage()
+        assertEquals("Test Mac mini has no secret store. Install GNOME Keyring there with this line:", requireVisible(By.res("keyring-state"), "what the keyring needs", 20_000).text)
+        val line = requireVisible(By.res("keyring-install"), "the install line").text
+        picture("0-keyring-no-store")
+        val installed = home("keyring-install")
+        assertEquals("$installed", line, installed.getString("ran"))
+        assertTrue("$installed", installed.getBoolean("missing"))
+        settingsReveal(By.res("keyring-check-again"), "Check again").tapWhenStill()
+        eventually("Never said the keyring is not set up", 20_000) {
+            device.findObject(By.res("keyring-state"))?.text == "The keyring on Test Mac mini is not set up yet. Secrets keeps its key there."
+        }
+        assertFalse(dump(), exists(By.res("keyring-check-again")))
 
         // Making it: two that differ send nothing, and neither does a confirmation the person backs out of.
-        openPage()
-        assertEquals("The keyring on Test Mac mini is not set up yet. Secrets keeps its key there.", requireVisible(By.res("keyring-state"), "what the keyring needs", 20_000).text)
-        picture("0-keyring-not-set-up")
+        picture("1-keyring-not-set-up")
         fill(made, wrong)
         says("The two passwords differ.")
         fill(made, made)
@@ -44,7 +56,7 @@ class CardsKeyringJourney : SecretsJourney() {
         answerScreenLock()
         requireVisible(By.textStartsWith("The keyring on Test Mac mini is open."), "the open keyring", 20_000)
         assertFalse(dump(), exists(By.res("keyring-password")))
-        picture("1-keyring-made")
+        picture("2-keyring-made")
         closePage()
 
         // Locked again, the ask takes the keyring's password where its secret's field would stand.
@@ -53,12 +65,12 @@ class CardsKeyringJourney : SecretsJourney() {
         onCard(title, "keyring-password", "the keyring's password")
         assertFalse(dump(), exists(By.res("secret-ask-s1")))
         assertFalse(dump(), exists(By.text("Save secret")))
-        picture("2-keyring-on-card")
+        picture("3-keyring-on-card")
         type(title, "keyring-password", wrong)
         answerScreenLock()
         revealText("That password did not unlock the keyring on Test Mac mini. Check it and try again.", timeout = 20_000)
         assertTrue(home("keyring-state", method = "GET").getBoolean("locked"))
-        picture("3-keyring-wrong")
+        picture("4-keyring-wrong")
         type(title, "keyring-password", made)
         answerScreenLock()
         type(title, "secret-ask-s1", "sk_test_invented_phone_value")
@@ -70,6 +82,21 @@ class CardsKeyringJourney : SecretsJourney() {
         requireVisible(By.res("approval-switch"), "Approves secret uses", 20_000)
         assertFalse(dump(), exists(By.res("keyring-state")))
         closePage()
+
+        // Infinitary starts again there with the keyring locked: the notice under the message box unlocks it, then goes.
+        assertTrue(home("keyring-restart").getBoolean("locked"))
+        assertEquals("The keyring on Test Mac mini is locked. Secrets and sign-ins kept there wait until it is unlocked.",
+            requireVisible(By.res("keyring-notice"), "the keyring's notice", 60_000).text)
+        picture("5-keyring-notice")
+        tap(By.res("keyring-notice-unlock"))
+        requireVisible(By.res("keyring-password"), "Keyring password", 20_000).text = made
+        picture("6-keyring-notice-sheet")
+        waitUntilEnabled(By.res("keyring-send"), "Unlock")
+        tap(By.res("keyring-send"))
+        answerScreenLock()
+        assertTrue("The notice stayed\n${dump()}", waitForGone(By.res("keyring-notice"), 20_000))
+        assertFalse(dump(), exists(By.res("keyring-password")))
+        assertFalse(home("keyring-state", method = "GET").getBoolean("locked"))
         val nowhere = home("keyring-kept-nowhere", method = "GET")
         assertEquals("$nowhere", 0, nowhere.getInt("holding"))
     }

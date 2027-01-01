@@ -3,6 +3,7 @@ import { type Card, FIRSTMATE_CARD_META } from "@shared/cards";
 import { HOME } from "@shared/deviceNames";
 import {
   SECRET_ASK_CARD_WORDS,
+  SECRETS_KEYRING_WORDS,
   type SecretKeep,
   type SecretKeepInput,
   type SecretKeepOffer,
@@ -24,7 +25,7 @@ import {
 } from "./asks";
 import { namedSecrets } from "./authority";
 import { SECRET_ASK_WORDS } from "./commandWords";
-import type { CustodySetup } from "./custody";
+import type { CustodySetup, KeyringPassword } from "./custody";
 import type { ProtectedSecrets } from "./protected";
 import { newReference } from "./references";
 
@@ -73,6 +74,7 @@ export type AskHost = {
     open?: (initialize: boolean) => Promise<ProtectedSecrets>;
     unlock?: () => Promise<SecretsUnlock>;
     screen?: () => Promise<boolean>;
+    keyringPassword?: KeyringPassword;
     homeName?: () => string | undefined;
     raise: (card: Omit<Card, "author" | "priority" | "status" | "createdAt">) => void;
     withdraw: (id: string, reason: string) => void;
@@ -227,8 +229,10 @@ export class SecretAsks {
 
   /**
    * The store opened, locked or gained a keyring: each card that stood on
-   * its last reading is drawn by this one. A card whose fields stand is left
-   * alone, so a value being typed is never taken away.
+   * its last reading is drawn by this one. Where the computer has no screen,
+   * such a card keeps its fields under the notice and is drawn again with a
+   * new pass once the store opens: its fields keep their ids, so a value
+   * being typed stays.
    */
   async storeChanged(): Promise<void> {
     if (!this.onStore.size) return;
@@ -287,11 +291,12 @@ export class SecretAsks {
     const setup = setupOf(trouble);
     const locked = trouble === "locked";
     // Where the store's prompt has no screen, the card opens none: it says so instead.
-    // The reading waits on systemctl, so it comes before the passes change, and
+    // These readings wait on systemctl and the bus, so they come before the passes change, and
     // a raise that a newer one overtook meanwhile, or an ask that ended, raises nothing.
     const screen = this.host.options.screen;
     const noScreen =
       (locked || setup === "no-keyring") && screen !== undefined && !(await screen());
+    const byPassword = noScreen && (await this.host.options.keyringPassword?.offered()) === true;
     if (this.raises.get(ask.key) !== raise || !this.asks.get(ask.key)) return;
     if (locked || setup) this.onStore.set(ask.key, trouble as Standing);
     else this.onStore.delete(ask.key);
@@ -355,7 +360,10 @@ export class SecretAsks {
       if (!unlock && !answered) notice = lock.title;
     } else if (trouble && !answered)
       notice = words[trouble as "recovery" | "unavailable" | "stale"];
-    if (noScreen) notice = words.noScreen(this.host.options.homeName?.() ?? HOME.The);
+    if (noScreen)
+      notice = byPassword
+        ? words.noScreen(this.host.options.homeName?.() ?? HOME.The)
+        : SECRETS_KEYRING_WORDS.screenThere(this.host.options.homeName?.() ?? HOME.the);
     const taskTitle = ask.task ? (this.host.options.taskTitle?.(ask.task) ?? null) : null;
     // Whoever asked answers a reply under the card, and its head names them:
     // a crewmate's ask heads with its task, the first mate's with the first mate.

@@ -4,7 +4,7 @@ import Foundation
 /// needs before Secrets can open there, and the password its owner types here to unlock it or to make it.
 extension PhoneApprovals {
     public struct Store: Decodable, Sendable, Equatable {
-        /// `checking`, `locked`, `no-keyring`, `no-store`, `unanswered` or `empty`; one this phone does not know reads as unanswered.
+        /// `checking`, `locked`, `no-keyring`, `no-store`, `unanswered`, `empty` or `restart`; one this phone does not know reads as unanswered.
         public let state: String
         /// Whether a typed keyring password opens it or makes its keyring.
         public let takesPassword: Bool
@@ -20,8 +20,16 @@ extension PhoneApprovals {
             return state == "locked" ? false : state == "no-keyring" ? true : nil
         }
 
-        /// What it needs, said over the form.
+        /// Whether the form offers to read the store again: where it takes no password and something still has to change there.
+        public var checksAgain: Bool { makes == nil && state != "empty" }
+
+        /// What it needs, said over the form, and where only the computer's own screen opens it, that too.
         public func words(_ computer: String) -> String {
+            guard !takesPassword, state == "locked" || state == "no-keyring" else { return needs(computer) }
+            return needs(computer) + "\n" + PhoneMessages.settingsSecretsUnlockScreenThere(mac: computer)
+        }
+
+        private func needs(_ computer: String) -> String {
             switch state {
             case "checking": PhoneMessages.phoneSecretsKeyringChecking(computer: computer)
             case "locked": PhoneMessages.phoneSecretsKeyringLocked(computer: computer)
@@ -29,6 +37,7 @@ extension PhoneApprovals {
             case "no-store": install == nil ? PhoneMessages.phoneSecretsKeyringNoStoreOther(computer: computer)
                 : PhoneMessages.phoneSecretsKeyringNoStore(computer: computer)
             case "empty": PhoneMessages.phoneSecretsKeyringOpen(computer: computer)
+            case "restart": PhoneMessages.settingsSecretsRestartToUseThere(mac: computer)
             default: PhoneMessages.secretsKeyringUnanswered(computer: computer)
             }
         }
@@ -40,6 +49,7 @@ extension PhoneApprovals {
             case "no-keyring": PhoneMessages.settingsSecretsStorageNoKeyring()
             case "no-store": PhoneMessages.settingsSecretsStorageNoStore()
             case "checking", "empty": PhoneMessages.phoneSettingsStateOff()
+            case "restart": PhoneMessages.settingsSecretsStorageUnavailable()
             default: PhoneMessages.settingsSecretsStorageUnanswered()
             }
         }
@@ -67,14 +77,17 @@ extension PhoneSecrets {
     public var waitsForKeyring: Bool { store?.restart != nil && store?.makes == false }
 
     /// Whether this card asks to keep a secret while the store needs its keyring first: the form then takes the place of
-    /// the card's fields and of the button that saves or opens a prompt.
+    /// the card's fields and, where it takes the password, of the button that saves or opens a prompt. With no store the
+    /// card keeps its own Check again, which its words name.
     public func keyringFirst(_ card: PhoneCard) -> Bool {
         guard !card.isPast, card.author == "host", card.id.hasPrefix(PhoneContract.secretAskCardPrefix), let store else { return false }
         return store.makes != nil || store.install != nil
     }
 
-    /// The button the form replaces: the card's default, never the one that declines.
-    public static func replaced(byKeyring action: PhoneJSON) -> Bool { action["default"].flag && !action["declines"].flag }
+    /// Whether the form stands in for this button of the card: its default, never the one that declines.
+    public func replaces(_ action: PhoneJSON, on card: PhoneCard) -> Bool {
+        keyringFirst(card) && store?.makes != nil && action["default"].flag && !action["declines"].flag
+    }
 
     /// Sends a typed keyring password once the person confirmed this one request, and answers what to say, or nil once
     /// the keyring is open. Nothing is sent without a password, with two that differ, where the store takes none, or

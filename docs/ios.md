@@ -2109,9 +2109,14 @@ Secrets approvals shows what it needs and takes the keyring's password (`PhoneKe
 `docs/secrets.md`,
 "From a phone").
 Face ID, Touch ID or the passcode confirms each send (`PhoneBrowserGate.ask`, the question a task's browser asks), and the fields clear once the password goes.
-The same form stands in an ask card's foot in place of its fields and its Save, and a notice under the message box opens it while the computer waits locked since its start.
-The `cards-keyring` part (`testKeyringPasswordFromPhone`) makes a keyring after a mismatch and a cancelled confirmation,
-then unlocks it from an ask card after a wrong password,
+Where the form takes no password it has Check again, which reads the store once more.
+The same form stands in an ask card's foot in place of its fields and its Save,
+above the card's own Check again where no store is installed,
+and a notice under the message box opens it while the computer waits locked since its start.
+The `cards-keyring` part (`testKeyringPasswordFromPhone`) runs the install line of a server with no store,
+makes a keyring after a mismatch and a cancelled confirmation,
+unlocks it from an ask card after a wrong password,
+then unlocks it from the notice once Infinitary restarted there,
 over the test home's stand-in keyring (`tests/helpers/phoneKeyring.ts`),
 and checks that no file or card there holds a password.
 

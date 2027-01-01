@@ -179338,7 +179338,8 @@
                   "no-keyring",
                   "no-store",
                   "unanswered",
-                  "empty"
+                  "empty",
+                  "restart"
                 ]
               },
               "takesPassword": {
@@ -179707,7 +179708,8 @@
                   "no-keyring",
                   "no-store",
                   "unanswered",
-                  "empty"
+                  "empty",
+                  "restart"
                 ]
               },
               "takesPassword": {

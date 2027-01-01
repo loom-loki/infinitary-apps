@@ -25,6 +25,8 @@ extension PhoneKeyringGate {
 struct PhoneKeyringForm: View {
     let secrets: PhoneSecrets
     let session: ReadOnlySession
+    /// An ask's card with no store keeps its own Check again, so the form there adds none.
+    var onCard = false
     /// Once the keyring is open.
     var opened: () -> Void = {}
     @State private var password = ""
@@ -41,7 +43,7 @@ struct PhoneKeyringForm: View {
                 Text(store.words(session.mac.name)).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("keyring-state")
                 if let install = store.install { installLine(install, restarts: store.installRestarts == true) }
-                if let makes = store.makes { fields(makes) }
+                if let makes = store.makes { fields(makes) } else if store.checksAgain, !onCard { checkAgain }
                 if let said {
                     Text(said).font(PhoneFont.callout).foregroundStyle(PhoneTheme.warning)
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("keyring-said")
@@ -82,6 +84,22 @@ struct PhoneKeyringForm: View {
         }
     }
 
+    private var checkAgain: some View {
+        PhoneChoiceRow {
+            Button {
+                busy = true
+                Task { await secrets.read(); busy = false }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(PhoneMessages.secretsAskCheckAgain())
+                    if busy { ProgressView().controlSize(.mini).accessibilityHidden(true) }
+                }
+            }
+            .buttonStyle(PhoneChoiceStyle(.secondary)).disabled(busy)
+            .accessibilityIdentifier("keyring-check-again")
+        }
+    }
+
     private func field(_ label: String, _ text: Binding<String>, _ which: Field, last: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(PhoneFont.subheadline.weight(.medium)).foregroundStyle(PhoneTheme.text).accessibilityHidden(true)
@@ -118,30 +136,38 @@ struct PhoneKeyringForm: View {
 struct PhoneKeyringNotice: View {
     let session: ReadOnlySession
     @Environment(PhoneSecrets.self) private var secrets: PhoneSecrets?
+
+    var body: some View {
+        if let secrets, secrets.waitsForKeyring { PhoneKeyringWaits(secrets: secrets, session: session) }
+    }
+}
+
+/// The notice itself, a view of its own so that its open sheet goes with it: the next lock starts with the sheet closed.
+private struct PhoneKeyringWaits: View {
+    let secrets: PhoneSecrets
+    let session: ReadOnlySession
     @State private var open = false
     /// The sheet takes its content's height, so the button sits right under the field.
     @State private var height: CGFloat = 260
 
     var body: some View {
-        if let secrets, secrets.waitsForKeyring {
-            VStack(spacing: PhoneTheme.space2) {
-                Text(PhoneMessages.phoneSecretsKeyringLocked(computer: session.mac.name))
-                    .font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
-                    .frame(maxWidth: .infinity).multilineTextAlignment(.center)
-                    .accessibilityIdentifier("keyring-notice")
-                PhoneChoiceRow {
-                    Button(PhoneMessages.secretsAskUnlock()) { open = true }
-                        .buttonStyle(PhoneChoiceStyle(.secondary)).accessibilityIdentifier("keyring-notice-unlock")
-                }
+        VStack(spacing: PhoneTheme.space2) {
+            Text(PhoneMessages.phoneSecretsKeyringLocked(computer: session.mac.name))
+                .font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
+                .frame(maxWidth: .infinity).multilineTextAlignment(.center)
+                .accessibilityIdentifier("keyring-notice")
+            PhoneChoiceRow {
+                Button(PhoneMessages.secretsAskUnlock()) { open = true }
+                    .buttonStyle(PhoneChoiceStyle(.secondary)).accessibilityIdentifier("keyring-notice-unlock")
             }
-            .sheet(isPresented: $open) {
-                ScrollView {
-                    PhoneKeyringForm(secrets: secrets, session: session) { open = false }
-                        .padding(PhoneTheme.space4).frame(maxWidth: .infinity, alignment: .leading)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-                }
-                .presentationDetents([.height(height), .large]).presentationDragIndicator(.visible).phoneSheetSurface()
+        }
+        .sheet(isPresented: $open) {
+            ScrollView {
+                PhoneKeyringForm(secrets: secrets, session: session) { open = false }
+                    .padding(PhoneTheme.space4).frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             }
+            .presentationDetents([.height(height), .large]).presentationDragIndicator(.visible).phoneSheetSurface()
         }
     }
 }

@@ -5,8 +5,8 @@ import kotlinx.serialization.json.JsonElement
 
 /**
  * What a Linux computer's own secret store needs before Secrets can open there (docs/secrets.md, "From a phone"), the
- * iPhone's `PhoneApprovals.Store`: `checking`, `locked`, `no-keyring`, `no-store`, `unanswered` or `empty`; one this
- * phone does not know reads as unanswered.
+ * iPhone's `PhoneApprovals.Store`: `checking`, `locked`, `no-keyring`, `no-store`, `unanswered`, `empty` or
+ * `restart`; one this phone does not know reads as unanswered.
  */
 @Serializable
 data class PhoneSecretStore(
@@ -28,14 +28,23 @@ data class PhoneSecretStore(
             else -> null
         }
 
-    /** What it needs, said over the form. */
-    fun words(computer: String): String = when (state) {
+    /** Whether the form offers to read the store again: where it takes no password and something still has to change there. */
+    val checksAgain: Boolean get() = makes == null && state != "empty"
+
+    /** What it needs, said over the form, and where only the computer's own screen opens it, that too. */
+    fun words(computer: String): String {
+        val screenOnly = !takesPassword && (state == "locked" || state == "no-keyring")
+        return if (screenOnly) needs(computer) + "\n" + PhoneMessages.`settingsSecretsUnlockScreenThere`(`mac` = computer) else needs(computer)
+    }
+
+    private fun needs(computer: String): String = when (state) {
         "checking" -> PhoneMessages.`phoneSecretsKeyringChecking`(`computer` = computer)
         "locked" -> PhoneMessages.`phoneSecretsKeyringLocked`(`computer` = computer)
         "no-keyring" -> PhoneMessages.`phoneSecretsKeyringNotSetUp`(`computer` = computer)
         "no-store" -> if (install == null) PhoneMessages.`phoneSecretsKeyringNoStoreOther`(`computer` = computer)
             else PhoneMessages.`phoneSecretsKeyringNoStore`(`computer` = computer)
         "empty" -> PhoneMessages.`phoneSecretsKeyringOpen`(`computer` = computer)
+        "restart" -> PhoneMessages.`settingsSecretsRestartToUseThere`(`mac` = computer)
         else -> PhoneMessages.`secretsKeyringUnanswered`(`computer` = computer)
     }
 
@@ -46,6 +55,7 @@ data class PhoneSecretStore(
             "no-keyring" -> PhoneMessages.`settingsSecretsStorageNoKeyring`()
             "no-store" -> PhoneMessages.`settingsSecretsStorageNoStore`()
             "checking", "empty" -> PhoneMessages.`phoneSettingsStateOff`()
+            "restart" -> PhoneMessages.`settingsSecretsStorageUnavailable`()
             else -> PhoneMessages.`settingsSecretsStorageUnanswered`()
         }
 }
@@ -63,7 +73,8 @@ val PhoneSecrets.waitsForKeyring: Boolean get() = approvals.value?.store.let { i
 
 /**
  * Whether this card asks to keep a secret while the store needs its keyring first: the form then takes the place of the
- * card's fields and of the button that saves or opens a prompt.
+ * card's fields and, where it takes the password, of the button that saves or opens a prompt. With no store the card
+ * keeps its own Check again, which its words name.
  */
 fun PhoneSecrets.keyringFirst(card: PhoneCard): Boolean {
     val store = approvals.value?.store ?: return false
@@ -71,8 +82,9 @@ fun PhoneSecrets.keyringFirst(card: PhoneCard): Boolean {
         (store.makes != null || store.install != null)
 }
 
-/** The button the form replaces: the card's default, never the one that declines. */
-fun replacedByKeyring(action: JsonElement): Boolean = action["default"].flag && !action["declines"].flag
+/** Whether the form stands in for this button of the card: its default, never the one that declines. */
+fun PhoneSecrets.replaces(action: JsonElement, card: PhoneCard): Boolean =
+    keyringFirst(card) && approvals.value?.store?.makes != null && action["default"].flag && !action["declines"].flag
 
 /**
  * Sends a typed keyring password once the person confirmed this one request, and answers what to say, or null once the

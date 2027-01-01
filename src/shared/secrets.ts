@@ -552,10 +552,11 @@ export const KEYRING_PASSWORD_MAX = 1024;
 /**
  * What a Linux home's own secret store needs before Secrets can open there
  * (docs/secrets.md, "From a phone"): `checking` until its first reading,
- * `empty` once it is open with nothing kept yet.
+ * `empty` once it is open with nothing kept yet, and `restart` once a save
+ * it could not confirm stopped Secrets until Infinitary starts again there.
  */
 export const secretStoreSchema = z.strictObject({
-  state: z.enum(["checking", "locked", "no-keyring", "no-store", "unanswered", "empty"]),
+  state: z.enum(["checking", "locked", "no-keyring", "no-store", "unanswered", "empty", "restart"]),
   /** Whether a typed keyring password opens it, or makes its keyring; false for any other store. */
   takesPassword: z.boolean(),
   /** With `no-store`: the exact line that installs one there, where the system is one Infinitary knows. */
@@ -1724,7 +1725,8 @@ export const SECRET_ASK_CARD_WORDS = {
         },
   /**
    * The card's notice in place of Unlock or Set up keyring where the first
-   * mate's computer has no screen for the store's prompt.
+   * mate's computer has no screen for the store's prompt and its store takes
+   * the keyring's password; any other store says `SECRETS_KEYRING_WORDS.screenThere`.
    */
   noScreen: (computer: string) => m.secretsAskNoScreen({ computer }),
   /** What an Unlock that left storage locked came to and what to do, on the card and in Settings. */

@@ -15,7 +15,7 @@ const call = process.argv.slice(3).includes("--call");
 const browser = process.argv.slice(3).includes("--browser");
 // --launch starts it on the store pictures' made-up work (tests/helpers/phoneLaunchWorld.ts).
 const launch = process.argv.slice(3).includes("--launch");
-// --keyring starts it as a server whose keyring was never made (tests/helpers/phoneKeyring.ts).
+// --keyring starts it as a server with no secret store yet (tests/helpers/phoneKeyring.ts).
 const keyring = process.argv.slice(3).includes("--keyring");
 const output = resolve(argument);
 if (output === REPO_ROOT || output.startsWith(REPO_ROOT + "/"))

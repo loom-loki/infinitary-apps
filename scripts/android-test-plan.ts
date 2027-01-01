@@ -52,7 +52,7 @@ export type AndroidPartRow = {
   call?: boolean;
   /** The part's crewmate is given a browser, so the runner starts its home with the command process that needs (`tests/helpers/phoneBrowser.ts`). */
   browser?: boolean;
-  /** The part's computer is a server whose keyring was never made (`tests/helpers/phoneKeyring.ts`). */
+  /** The part's computer is a server with no secret store yet (`tests/helpers/phoneKeyring.ts`). */
   keyring?: boolean;
 } & (
   | { devices?: undefined; onlyOn?: undefined }

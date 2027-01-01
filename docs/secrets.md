@@ -625,7 +625,8 @@ Settings → Secrets approvals shows there while the store keeps Secrets shut, w
 `no-keyring`,
 `no-store`,
 `unanswered`,
-`empty` or `checking`,
+`empty`,
+`checking` or, once a save it could not confirm stopped Secrets, `restart`,
 whether a typed password opens it,
 and `restart` while the computer waits locked since its start.
 A keyring that holds nothing of Infinitary's reads `uninitialized` even while it is locked, so custody's `keyringPassword.locked()` tells `locked` from `empty`.
@@ -633,7 +634,8 @@ A keyring that holds nothing of Infinitary's reads `uninitialized` even while it
 read from `/etc/os-release`),
 and `installRestarts` where the store's library was missing when Infinitary started.
 A system it has no line for sends none, and the phone names the package manager instead.
-A computer whose TPM keeps the key, a Mac and a Windows PC send no `store`, so the phone asks nothing.
+A computer whose TPM keeps the key, a Mac and a Windows PC send no `store`, so the phone asks nothing, and neither does one whose Secrets is being restored or started over.
+KWallet and KeePassXC take no typed password, so the phone and the ask card say that only that computer's screen opens the store.
 The store's readings can wait on programs that do not answer, so after `STORE_ANSWER_MS` (3 seconds) the phone is told `checking`, and a change event brings the rest when it is read.
 
 The password goes in its own request, `inf:secrets:keyring`, over the paired connection's encryption, with `create` when it makes the keyring; a phone is refused a window's `inf:secrets:action`.
@@ -649,8 +651,10 @@ records nothing of it and answers one word:
 A wrong password changes nothing.
 The phone clears its fields once it sends, and keeps, logs and shows the password nowhere.
 
+Where the form takes no password it has Check again, which reads the store once more.
 The same form takes the place of an ask card's fields and its Save,
-Unlock or Set up keyring while the store needs its keyring ("Asking to keep a secret"),
+Unlock or Set up keyring while the store takes its password ("Asking to keep a secret"),
+stands above the card's own Check again where no store is installed,
 and a notice under the message box offers it while the computer waits locked since its start.
 An older home sends no `store`, so a phone whose approvals read `locked` names the computer to update; an older phone reads on the ask card to update itself.
 `settings.keyringPhone.test.ts` holds the home's half, and the kits' `PhoneKeyringTests` and `PhoneKeyringTest` try every reading of the store, typed pair and answer to the phone's question.

@@ -91,7 +91,7 @@ extension PhoneCardPane {
             }
             if card.isPast { PhonePastCarried(words: sentWords, carried: card.value["carried"]) }
             if pick == nil, let secrets, keyringFirst {
-                PhoneKeyringForm(secrets: secrets, session: session).modifier(PhoneFaceOnly(angle: turnAngle))
+                PhoneKeyringForm(secrets: secrets, session: session, onCard: true).modifier(PhoneFaceOnly(angle: turnAngle))
             } else if pick == nil, !card.isPast, let ask = PhoneSecretAsk.of(card) {
                 secretFields(ask).modifier(PhoneFaceOnly(angle: turnAngle))
             }
@@ -188,7 +188,7 @@ extension PhoneCardPane {
                     if asking, let count = host.reading["of"].numeric {
                         answersCount(Int(count)).layoutValue(key: PhoneChoiceRow.Leading.self, value: true)
                     }
-                    ForEach(Array(footerOrder.filter { !savesFromBack($0) && !(keyringFirst && PhoneSecrets.replaced(byKeyring: $0)) }.enumerated()), id: \.offset) { _, action in
+                    ForEach(Array(footerOrder.filter { !savesFromBack($0) && secrets?.replaces($0, on: card) != true }.enumerated()), id: \.offset) { _, action in
                         let lit = armed(action)
                         if !card.isPast, session.cardDrafts.takesReviewModels, PhoneReviewModels.offers(action) {
                             reviewChoice(action, armed: lit, keys: shown && back == showsBack)

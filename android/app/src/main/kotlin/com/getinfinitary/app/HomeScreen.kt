@@ -154,7 +154,7 @@ import com.getinfinitary.kit.PhoneVoiceMoveRefusal
 import com.getinfinitary.kit.PhoneVoiceMoved
 import com.getinfinitary.kit.PhoneVoiceMoves
 import com.getinfinitary.kit.keyringFirst
-import com.getinfinitary.kit.replacedByKeyring
+import com.getinfinitary.kit.replaces
 import com.getinfinitary.kit.secretsHome
 import com.getinfinitary.kit.flag
 import com.getinfinitary.kit.get
@@ -1345,7 +1345,7 @@ internal fun CardPage(
                     { PhoneButton(PhoneCardWords.chat, enabled = refusal == null, tag = "card-chat") { focusTo = true; turned = true } }
                 } else null,
                 onStep = if (draw == PhoneCardDraw.Drawn) { step, unpicked -> stepQuestion(step, unpicked, keyboard = false) } else null,
-                omitted = { (keyringFirst && replacedByKeyring(it)) || back && ((ask != null && PhoneSecretAsk.isKeep(it)) || (bring != null && PhoneSecretBring.isBring(it))) },
+                omitted = { secrets?.replaces(it, card) == true || back && ((ask != null && PhoneSecretAsk.isKeep(it)) || (bring != null && PhoneSecretBring.isBring(it))) },
                 armed = callArmed?.takeIf { it.card == card.id }?.action,
                 review = if (takesReviewModels) ReviewModelChoices(
                     pick = { PhoneReviewModels.pick(reviewModel, it, takesReviewModels) },
@@ -1547,7 +1547,7 @@ internal fun CardPage(
                     else if (workingBefore) WorkingCue {
                         card.workTaskId?.let { id -> RecordVoiceTabs.asked.value = id to "crewmate"; openers?.task?.invoke(id) }
                     }
-                    if (keyringFirst && secrets != null) KeyringForm(session, secrets, Modifier.fillMaxWidth().padding(horizontal = PhoneTheme.space4, vertical = PhoneTheme.space2))
+                    if (keyringFirst && secrets != null) KeyringForm(session, secrets, Modifier.fillMaxWidth().padding(horizontal = PhoneTheme.space4, vertical = PhoneTheme.space2), onCard = true)
                     else ask?.let { SecretAskFields(it, secretValues, enabled, onValue = { field, value -> secretValues = secretValues + (field to value) }, onKeep = { keepSecrets(it) }) }
                     bring?.let { b ->
                         BringRows(b, ticks, bringNote(secrets, card, computer), enabled) { row ->

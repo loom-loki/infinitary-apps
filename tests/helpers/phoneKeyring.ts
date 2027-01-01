@@ -11,31 +11,44 @@ const PASSWORDS = {
   wrong: "invented-wrong-keyring",
 };
 
-/** A store whose keyring was never made, and what locks it as a restart leaves it. */
-type Store = { custody: SecretCustody; keyringPassword: KeyringPassword; lock(): Promise<void> };
+/** A computer with no secret store yet, the line that installs one, what runs it, what locks the keyring, and what its restart does to the store. */
+type Store = {
+  custody: SecretCustody;
+  keyringPassword: KeyringPassword;
+  storeInstall(): Promise<{ install?: string; installRestarts?: boolean }>;
+  install(line: string): Promise<void>;
+  lock(): Promise<void>;
+  restart(): Promise<void>;
+};
 
 function standIn(): Store {
   const custody = disposableCustody();
-  custody.lacks = "no-keyring";
+  custody.lacks = "no-store";
+  const lock = async () => {
+    custody.state = "locked";
+  };
   return {
     custody,
     keyringPassword: standInKeyring(custody, ""),
-    lock: async () => {
-      custody.state = "locked";
+    storeInstall: async () => ({ install: "sudo apt install gnome-keyring libsecret-1-0" }),
+    install: async () => {
+      custody.lacks = "no-keyring";
     },
+    lock,
+    restart: lock,
   };
 }
 
 /**
  * The cards-keyring part's computer (docs/secrets.md, "From a phone"): a Linux
- * server with no screen whose keyring was never made. It is a stand-in in
+ * server with no screen and no secret store. It is a stand-in in
  * memory unless `PHONE_KEYRING_AGENT` names the command, a JSON list, that
  * serves a real GNOME Keyring (`scripts/linux-keyring/agent.ts`).
  */
 export function phoneKeyring() {
   const agent = process.env.PHONE_KEYRING_AGENT;
   const store: Store = agent ? keyringAgent(JSON.parse(agent)) : standIn();
-  const { custody, keyringPassword } = store;
+  const { custody, keyringPassword, storeInstall } = store;
   const state = async () => ({
     missing: (await custody.setup?.()) === "no-keyring",
     locked: (await keyringPassword.locked?.()) === true,
@@ -44,11 +57,29 @@ export function phoneKeyring() {
     secrets: {
       custody,
       keyringPassword,
+      storeInstall,
       screen: async () => false,
       unlock: async () => "locked" as const,
     },
-    async command(core: Core, root: string, route: string): Promise<unknown> {
+    async command(
+      core: Core,
+      root: string,
+      route: string,
+      restart: () => Promise<void>,
+    ): Promise<unknown> {
       if (route === "GET keyring-state") return { ...PASSWORDS, ...(await state()) };
+      // Runs the line the phone shows, as its person would on the computer.
+      if (route === "POST keyring-install") {
+        const { install } = await storeInstall();
+        if (!install) throw new Error("The phone shows no line for this system");
+        await store.install(install);
+        return { ran: install, ...(await state()) };
+      }
+      if (route === "POST keyring-restart") {
+        await store.restart();
+        await restart();
+        return state();
+      }
       if (route === "POST keyring-lock") {
         await store.lock();
         return state();

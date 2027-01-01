@@ -339,18 +339,20 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         compose.onNodeWithTag("approval-switch").assertDoesNotExist()
         picture("keyring-install-line-$look")
 
+        // Once the line ran there, Check again reads what the store needs next.
         store = """{"state":"locked","takesPassword":true,"restart":"start-1"}"""
         availability = "locked"
-        runBlocking { secrets.read() }
+        compose.onNodeWithTag("keyring-check-again").performScrollTo().performClick()
         until { compose.onAllNodesWithTag("keyring-password").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("keyring-send").assertIsNotEnabled()
+        compose.onNodeWithTag("keyring-check-again").assertDoesNotExist()
         picture("keyring-locked-$look")
     }
 
     @Test fun aKeyringLockedSinceTheStartOffersUnlockUnderTheMessageBox() {
-        val home = SecretsHome { _, _ ->
-            PhoneJson.parse("""{"availability":"locked","offered":false,"waiting":[],"store":{"state":"locked","takesPassword":true,"restart":"start-1"}}""")
-        }
+        val locked = """{"availability":"locked","offered":false,"waiting":[],"store":{"state":"locked","takesPassword":true,"restart":"start-1"}}"""
+        var reading = locked
+        val home = SecretsHome { _, _ -> PhoneJson.parse(reading) }
         val keys = object : ApprovalKeys {
             override suspend fun load(): ApprovalKey? = null
             override suspend fun create(): ApprovalKey = error("The test offers no key")
@@ -363,6 +365,15 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         picture("keyring-notice")
         compose.onNodeWithTag("keyring-notice-unlock").performClick()
         compose.onNodeWithTag("keyring-password").assertExists()
+
+        // Opened elsewhere with the sheet up: both go, and the next lock starts with the sheet closed.
+        reading = """{"availability":"available","offered":false,"waiting":[]}"""
+        runBlocking { secrets.read() }
+        until { compose.onAllNodesWithTag("keyring-notice").fetchSemanticsNodes().isEmpty() }
+        reading = locked
+        runBlocking { secrets.read() }
+        until { compose.onAllNodesWithTag("keyring-notice").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("keyring-password").assertDoesNotExist()
     }
 
     /** Settings, then its Appearance page. */

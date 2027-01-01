@@ -105,4 +105,27 @@ import Testing
         await secrets.read()
         #expect(!secrets.homeNeedsUpdate && secrets.store == nil && secrets.standing != .unavailable)
     }
+
+    /// Each reading the phone takes no password for says what has to change there, and offers Check again while something
+    /// does. An ask's card loses its own button only where the form takes the password.
+    @Test func aStoreThatTakesNoPasswordSaysWhy() async throws {
+        let screen = "Only the screen of Harbor server opens its secret store."
+        let card = try PhoneSecretAskTests.card()
+        let button = PhoneJSON.object(["default": .bool(true)]), decline = PhoneJSON.object(["declines": .bool(true)])
+        for (state, takes, words, again) in [
+            ("locked", false, screen, true), ("no-keyring", false, screen, true), ("locked", true, nil, false), ("no-keyring", true, nil, false),
+            ("restart", false, "Secrets stopped because it could not confirm a save. Restart Infinitary on Harbor server to use your secrets again.", true),
+            ("no-store", false, nil, true), ("unanswered", false, nil, true), ("empty", false, nil, false),
+        ] as [(String, Bool, String?, Bool)] {
+            let home = Home()
+            home.store = ["state": state, "takesPassword": takes, "install": "sudo apt install gnome-keyring"]
+            let secrets = await Self.secrets(home)
+            let store = try #require(secrets.store)
+            let said = store.words("Harbor server")
+            if let words { #expect(said.hasSuffix(words), "\(state): \(said)") } else { #expect(!said.contains(screen), "\(state)") }
+            #expect(store.checksAgain == again, "\(state) takes=\(takes)")
+            #expect(secrets.replaces(button, on: card) == takes, "\(state) takes=\(takes)")
+            #expect(!secrets.replaces(decline, on: card))
+        }
+    }
 }

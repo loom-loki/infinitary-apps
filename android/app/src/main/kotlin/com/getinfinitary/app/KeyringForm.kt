@@ -61,12 +61,13 @@ internal suspend fun askTheOwner(context: Context, reason: String): PhoneBrowser
 }
 
 /**
- * What a Linux computer's keyring needs, and its password typed here (docs/android.md, "A keyring's password"), the
- * iPhone's `PhoneKeyringForm`: on Secrets approvals, on an ask to keep a secret, and from the notice under the message box
- * after a restart. The fields live in this composition alone, never saved, and empty as they are sent.
+ * What a Linux computer's keyring needs, and its password typed here (docs/android/keyring-password.md),
+ * the iPhone's `PhoneKeyringForm`: on Secrets approvals, on an ask to keep a secret, and from the notice under the message
+ * box after a restart. An ask's card with no store keeps its own Check again, so the form there (`onCard`) adds none. The
+ * fields live in this composition alone, never saved, and empty as they are sent.
  */
 @Composable
-internal fun KeyringForm(session: PhoneSession, secrets: PhoneSecrets, modifier: Modifier = Modifier, onOpened: () -> Unit = {}) {
+internal fun KeyringForm(session: PhoneSession, secrets: PhoneSecrets, modifier: Modifier = Modifier, onCard: Boolean = false, onOpened: () -> Unit = {}) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -125,6 +126,11 @@ internal fun KeyringForm(session: PhoneSession, secrets: PhoneSecrets, modifier:
                 if (busy) PhoneMessages.`phoneCommonSending`() else if (makes) PhoneMessages.`secretsAskSetUpKeyring`() else PhoneMessages.`secretsAskUnlock`(),
                 primary = true, enabled = !busy && canChange && password.isNotEmpty() && (!makes || again.isNotEmpty()), tag = "keyring-send", onClick = ::send,
             )
+        } else if (store.checksAgain && !onCard) {
+            PhoneButton(PhoneMessages.`secretsAskCheckAgain`(), enabled = !busy, tag = "keyring-check-again") {
+                busy = true
+                scope.launch { try { secrets.read() } finally { busy = false } }
+            }
         }
         said?.let { Text(it, style = PhoneFonts.callout, color = palette.warning, modifier = Modifier.testTag("keyring-said")) }
     }
@@ -165,8 +171,9 @@ internal fun KeyringNotice(session: PhoneSession) {
     val secrets = LocalSecrets.current ?: return
     val computer = session.mac.collectAsState().value.name
     secrets.approvals.collectAsState().value
-    var open by remember { mutableStateOf(false) }
     if (!secrets.waitsForKeyring) return
+    // Kept only while the notice stands, so the next lock starts with the sheet closed.
+    var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
         Text(
             PhoneMessages.`phoneSecretsKeyringLocked`(`computer` = computer), style = PhoneFonts.caption, color = LocalPalette.current.secondary,

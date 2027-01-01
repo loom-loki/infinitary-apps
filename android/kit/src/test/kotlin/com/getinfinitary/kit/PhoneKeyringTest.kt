@@ -114,4 +114,30 @@ class PhoneKeyringTest {
         assertFalse(secrets.homeNeedsUpdate)
         assertNull(secrets.approvals.value?.store)
     }
+
+    /**
+     * Each reading the phone takes no password for says what has to change there, and offers Check again while something
+     * does. An ask's card loses its own button only where the form takes the password.
+     */
+    @Test fun aStoreThatTakesNoPasswordSaysWhy() = runTest {
+        val screen = "Only the screen of Harbor server opens its secret store."
+        val card = PhoneCard.read(json(mapOf("id" to PhoneContract.secretAskCardPrefix + "1", "author" to "host", "title" to "Add a key", "body" to "", "actions" to emptyList<Any>())))
+        val button = json(mapOf("default" to true))
+        val decline = json(mapOf("declines" to true))
+        class Row(val state: String, val takes: Boolean, val words: String?, val again: Boolean)
+        for (row in listOf(
+            Row("locked", false, screen, true), Row("no-keyring", false, screen, true), Row("locked", true, null, false), Row("no-keyring", true, null, false),
+            Row("restart", false, "Secrets stopped because it could not confirm a save. Restart Infinitary on Harbor server to use your secrets again.", true),
+            Row("no-store", false, null, true), Row("unanswered", false, null, true), Row("empty", false, null, false),
+        )) {
+            val secrets = secrets(Home(mapOf("state" to row.state, "takesPassword" to row.takes, "install" to "sudo apt install gnome-keyring")))
+            val store = checkNotNull(secrets.approvals.value?.store)
+            val name = "${row.state} takes=${row.takes}"
+            val said = store.words("Harbor server")
+            if (row.words != null) assertTrue("$name: $said", said.endsWith(row.words)) else assertFalse(name, screen in said)
+            assertEquals(name, row.again, store.checksAgain)
+            assertEquals(name, row.takes, secrets.replaces(button, card))
+            assertFalse(name, secrets.replaces(decline, card))
+        }
+    }
 }

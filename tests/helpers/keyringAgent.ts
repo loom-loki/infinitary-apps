@@ -11,7 +11,10 @@ export type AgentCall =
   | "offered"
   | "locked"
   | "open"
-  | "lock";
+  | "storeInstall"
+  | "install"
+  | "lock"
+  | "endKeyring";
 
 /** Bytes cross as base64, so a key or a password never stands plain in a line. */
 const packed = (value: unknown): unknown =>
@@ -34,8 +37,6 @@ export const fromLine = (line: string) => unpacked(JSON.parse(line)) as Record<s
 export function keyringAgent(command: string[]) {
   const [program, ...args] = command;
   if (!program) throw new Error("PHONE_KEYRING_AGENT names no program");
-  const child = spawn(program, args, { stdio: ["pipe", "pipe", "inherit"] });
-  child.unref();
   const waiting = new Map<
     number,
     { answer: (value: unknown) => void; fail: (error: Error) => void }
@@ -45,20 +46,28 @@ export function keyringAgent(command: string[]) {
     for (const { fail } of waiting.values()) fail(new Error(why));
     waiting.clear();
   };
-  child.once("error", (error) => end(error.message));
-  child.once("exit", (code) => end(`The keyring agent ended with ${code}`));
-  createInterface({ input: child.stdout }).on("line", (line) => {
-    const { id, answer, error } = fromLine(line);
-    const call = waiting.get(id as number);
-    waiting.delete(id as number);
-    if (error) call?.fail(new Error(String(error)));
-    else call?.answer(answer);
-  });
+  const start = () => {
+    const started = spawn(program, args, { stdio: ["pipe", "pipe", "inherit"] });
+    started.unref();
+    const current = () => child === started;
+    started.once("error", (error) => current() && end(error.message));
+    started.once("exit", (code) => current() && end(`The keyring agent ended with ${code}`));
+    createInterface({ input: started.stdout }).on("line", (line) => {
+      const { id, answer, error } = fromLine(line);
+      const call = waiting.get(id as number);
+      waiting.delete(id as number);
+      if (error) call?.fail(new Error(String(error)));
+      else call?.answer(answer);
+    });
+    return started;
+  };
+  let child: ReturnType<typeof start> | undefined;
+  child = start();
   const call = <T>(name: AgentCall, ...given: unknown[]) =>
     new Promise<T>((resolve, reject) => {
       last += 1;
       waiting.set(last, { answer: (value) => resolve(value as T), fail: reject });
-      child.stdin.write(toLine({ id: last, name, args: given }));
+      child?.stdin.write(toLine({ id: last, name, args: given }));
     });
   const custody: SecretCustody = {
     read: (slot) => call("read", slot),
@@ -71,5 +80,18 @@ export function keyringAgent(command: string[]) {
     locked: () => call("locked"),
     open: (password, create) => call("open", password, create),
   };
-  return { custody, keyringPassword, lock: () => call<void>("lock") };
+  return {
+    custody,
+    keyringPassword,
+    storeInstall: () => call<{ install?: string; installRestarts?: boolean }>("storeInstall"),
+    install: (line: string) => call<void>("install", line),
+    lock: () => call<void>("lock"),
+    /** As the computer's restart does: the keyring's own program ends, and a new process of the app's adapter reads it. */
+    restart: async () => {
+      await call("endKeyring");
+      const ended = child;
+      child = start();
+      ended?.stdin.end();
+    },
+  };
 }

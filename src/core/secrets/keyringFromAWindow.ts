@@ -115,7 +115,8 @@ export async function storeNeeds(
   availability: SecretsView["availability"],
 ): Promise<SecretStore | undefined> {
   const keyring = host.keyringPassword;
-  if (!keyring || sealed(host)) return undefined;
+  if (!keyring || sealed(host) || owner.beingReplaced()) return undefined;
+  if (owner.needsRestart()) return { state: "restart", takesPassword: false };
   if (
     availability !== "locked" &&
     availability !== "uninitialized" &&
