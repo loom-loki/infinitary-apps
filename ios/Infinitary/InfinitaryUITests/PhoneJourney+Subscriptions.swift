@@ -64,10 +64,11 @@ extension PhoneJourney {
         try await confirmWithFace()
         settingsShows(signInPart("sign-in-code"), "WXYZ-7731")
         pressStep("copy-open")
-        let done = app.buttons["Done"].firstMatch
-        XCTAssertTrue(done.waitForPresence(timeout: 20), app.debugDescription)
-        tapOnPhone(done, repeatDiscarded: false)
-        XCTAssertTrue(done.waitForAbsence(timeout: 10), app.debugDescription)
+        // The system's page names its button by id; the steps' own button under it only shares the label.
+        let leave = app.buttons.matching(NSPredicate(format: "identifier == 'Close'")).firstMatch
+        XCTAssertTrue(leave.waitForPresence(timeout: 20), app.debugDescription)
+        tapOnPhone(leave, repeatDiscarded: false)
+        XCTAssertTrue(leave.waitForAbsence(timeout: 10), app.debugDescription)
         _ = try await home("sign-ins-refuse")
         XCTAssertTrue(signInPart("sign-in-problem").waitForPresence(timeout: 20), app.debugDescription)
         XCTAssertFalse(signInPart("sign-in-code").exists, "A refused code is gone")

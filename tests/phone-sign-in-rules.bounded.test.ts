@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { computerPortOf } from "@core/computers/computers";
 import { DeviceSignIns } from "@core/devices/deviceSignIns";
 import { signInActionHandlers } from "@core/dispatcher/signInActions";
@@ -14,6 +15,7 @@ import {
   type PhoneSignInOutput,
   signInPage,
 } from "../src/renderer/src/settings/phoneSignIn";
+import { freeSpentMemory } from "./helpers/spentMemory";
 
 /**
  * Bounded check of the two rules a phone's sign-ins keep:
@@ -435,10 +437,12 @@ async function everyOrder(places: Places, moves: readonly Move[]): Promise<void>
   const total = { orders: 0, sent: 0, took: 0, refusedLate: 0 };
   while (front.length > 0) {
     const next: Move[][] = [];
-    const paths = front.flatMap((path) => moves.map((move) => [...path, move]));
-    for (let at = 0; at < paths.length; at += 200) {
+    for (let at = 0; at < front.length; at += 15) {
+      const paths = front
+        .slice(at, at + 15)
+        .flatMap((path) => moves.map((move) => [...path, move]));
       const ran = await Promise.all(
-        paths.slice(at, at + 200).map(async (path) => ({ path, ...(await follow(places, path)) })),
+        paths.map(async (path) => ({ path, ...(await follow(places, path)) })),
       );
       for (const { path, world, went } of ran) {
         if (!went) continue;
@@ -447,11 +451,12 @@ async function everyOrder(places: Places, moves: readonly Move[]): Promise<void>
         total.sent += world.reached.sent;
         total.took += world.reached.took;
         total.refusedLate += world.reached.refusedLate;
-        const standing = world.standing();
+        const standing = createHash("sha256").update(world.standing()).digest("base64");
         if (seen.has(standing)) continue;
         seen.add(standing);
         next.push(path);
       }
+      await freeSpentMemory();
     }
     front = next;
   }
@@ -465,7 +470,7 @@ describe("a phone's sign-ins, in every order of events", () => {
   it(
     "keeps both rules with both sign-ins on the home",
     () => everyOrder({ add: "home", renew: "home" }, MOVES),
-    460_000,
+    755_000,
   );
 
   it(

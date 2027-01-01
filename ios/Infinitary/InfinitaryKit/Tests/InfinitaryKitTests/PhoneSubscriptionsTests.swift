@@ -70,10 +70,13 @@ import Testing
               },
             };
             """
-            subscriptions = PhoneSubscriptions(session: session, script: script, gate: { [unowned self] reason in
+            subscriptions = PhoneSubscriptions(session: session, script: script, gate: { [weak self] reason in
+                guard let self else { return .no }
                 reasons.append(reason)
                 return answers[reasons.count - 1]
-            }, copy: { [unowned self] text in
+            }, copy: { [weak self] text in
+                // A request still out when its test ends comes back with nobody left to tell.
+                guard let self else { return }
                 guard text.hasPrefix("event:") else { copied.append(text); return }
                 if let event = try? JSONDecoder().decode(PhoneJSON.self, from: Data(text.dropFirst(6).utf8)) { events.append(event) }
             })

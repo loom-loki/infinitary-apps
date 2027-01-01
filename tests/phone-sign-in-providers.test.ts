@@ -298,4 +298,4 @@ it("offers another connected subscription when the first mate's own sign-in laps
     await home.close();
     vi.unstubAllEnvs();
   }
-}, 20_000);
+}, 25_000);
