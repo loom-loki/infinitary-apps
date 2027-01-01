@@ -117,11 +117,19 @@ describe("locate_project while macOS holds ~/Documents", () => {
   it("joins the read still held instead of starting another, and reads the folder once answered", async () => {
     const { home, documents } = homeWithDocuments();
     const release = holdReadsOf(documents);
-    await locateProject("meter-scan", { home, managed: [], limitMs: LIMIT_MS });
-    await locateProject("meter-scan", { home, managed: [], limitMs: LIMIT_MS });
-    expect(holds.calls.filter((path) => path === documents)).toHaveLength(1);
-
-    release();
+    // Both calls give up, but the first folder read still belongs to both.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const located = locateProject("meter-scan", { home, managed: [], limitMs: LIMIT_MS });
+        await vi.advanceTimersByTimeAsync(LIMIT_MS);
+        expect((await located).held).toContain(documents);
+      }
+      expect(holds.calls.filter((path) => path === documents)).toHaveLength(1);
+    } finally {
+      release();
+      vi.useRealTimers();
+    }
     const answered = await locateProject("meter-scan", { home, managed: [], limitMs: LIMIT_MS });
     expect(answered.held).toEqual([]);
     expect(answered.found.map((one) => one.path)).toEqual([
