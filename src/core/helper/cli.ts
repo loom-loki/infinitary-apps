@@ -109,6 +109,7 @@ export type CliContext = Pick<
   | "resourceMemory"
   | "diskDiscovery"
   | "graphicsProcess"
+  | "networkReader"
   | "setAsideProcess"
 > &
   Partial<Pick<HostCapabilities, "keychain" | "processesGone" | "someoneUsing">> & {
@@ -835,6 +836,7 @@ async function runCommand(
           : {}),
         diskDiscovery: context.diskDiscovery,
         ...(context.graphicsProcess ? { graphicsProcess: context.graphicsProcess } : {}),
+        ...(context.networkReader ? { networkReader: context.networkReader } : {}),
         ...(context.setAsideProcess ? { setAsideProcess: context.setAsideProcess } : {}),
         ...(context.silenceGuard
           ? {

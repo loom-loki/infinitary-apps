@@ -22242,6 +22242,88 @@
                                 "busyFraction"
                               ]
                             },
+                            "network": {
+                              "type": "object",
+                              "properties": {
+                                "receivedBytesPerSecond": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "sentBytesPerSecond": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "link": {
+                                  "type": "object",
+                                  "properties": {
+                                    "bytesPerSecond": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "receivedShare": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "bytesPerSecond",
+                                    "receivedShare"
+                                  ]
+                                },
+                                "filledBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "taskId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "receivedBytesPerSecond": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "part": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "lateMs": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    "overMs": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    "download": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "paced": {
+                                      "type": "boolean",
+                                      "const": true
+                                    }
+                                  },
+                                  "required": [
+                                    "taskId",
+                                    "receivedBytesPerSecond",
+                                    "part",
+                                    "lateMs",
+                                    "overMs",
+                                    "download"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "receivedBytesPerSecond",
+                                "sentBytesPerSecond"
+                              ]
+                            },
                             "processes": {
                               "oneOf": [
                                 {
@@ -128540,6 +128622,88 @@
                                   },
                                   "required": [
                                     "busyFraction"
+                                  ]
+                                },
+                                "network": {
+                                  "type": "object",
+                                  "properties": {
+                                    "receivedBytesPerSecond": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "sentBytesPerSecond": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "link": {
+                                      "type": "object",
+                                      "properties": {
+                                        "bytesPerSecond": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "receivedShare": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "bytesPerSecond",
+                                        "receivedShare"
+                                      ]
+                                    },
+                                    "filledBy": {
+                                      "type": "object",
+                                      "properties": {
+                                        "taskId": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "receivedBytesPerSecond": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "part": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        },
+                                        "lateMs": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "overMs": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "download": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "paced": {
+                                          "type": "boolean",
+                                          "const": true
+                                        }
+                                      },
+                                      "required": [
+                                        "taskId",
+                                        "receivedBytesPerSecond",
+                                        "part",
+                                        "lateMs",
+                                        "overMs",
+                                        "download"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "receivedBytesPerSecond",
+                                    "sentBytesPerSecond"
                                   ]
                                 },
                                 "processes": {
@@ -243134,6 +243298,88 @@
                                 "busyFraction"
                               ]
                             },
+                            "network": {
+                              "type": "object",
+                              "properties": {
+                                "receivedBytesPerSecond": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "sentBytesPerSecond": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "link": {
+                                  "type": "object",
+                                  "properties": {
+                                    "bytesPerSecond": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "receivedShare": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "bytesPerSecond",
+                                    "receivedShare"
+                                  ]
+                                },
+                                "filledBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "taskId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "receivedBytesPerSecond": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "part": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 1
+                                    },
+                                    "lateMs": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    "overMs": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    "download": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "paced": {
+                                      "type": "boolean",
+                                      "const": true
+                                    }
+                                  },
+                                  "required": [
+                                    "taskId",
+                                    "receivedBytesPerSecond",
+                                    "part",
+                                    "lateMs",
+                                    "overMs",
+                                    "download"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "receivedBytesPerSecond",
+                                "sentBytesPerSecond"
+                              ]
+                            },
                             "processes": {
                               "oneOf": [
                                 {
@@ -270610,6 +270856,88 @@
                   },
                   "required": [
                     "busyFraction"
+                  ]
+                },
+                "network": {
+                  "type": "object",
+                  "properties": {
+                    "receivedBytesPerSecond": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "sentBytesPerSecond": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "link": {
+                      "type": "object",
+                      "properties": {
+                        "bytesPerSecond": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "receivedShare": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "bytesPerSecond",
+                        "receivedShare"
+                      ]
+                    },
+                    "filledBy": {
+                      "type": "object",
+                      "properties": {
+                        "taskId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "receivedBytesPerSecond": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "part": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "lateMs": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "overMs": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "download": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "paced": {
+                          "type": "boolean",
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "taskId",
+                        "receivedBytesPerSecond",
+                        "part",
+                        "lateMs",
+                        "overMs",
+                        "download"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "receivedBytesPerSecond",
+                    "sentBytesPerSecond"
                   ]
                 },
                 "processes": {
