@@ -194,6 +194,8 @@
   "crewmateReport": "Informe",
   "crewmateRoutedAgain": "{left} ya no está en ningún nivel de Configuración, así que esta tarea ahora usa {model}",
   "crewmateRunning": "en curso…",
+  "crewmateSandboxRepositories": "El sandbox en la nube de esta tarea contiene un repositorio o submódulo de Git que no puede volver con el trabajo: {names}. Por eso se conserva con lo que contiene, y {provider} lo elimina a los 14 días de detenerse.",
+  "crewmateSandboxUnread": "Git no puede leer {names} dentro del sandbox en la nube de esta tarea, así que se conserva con lo que contiene, y {provider} lo elimina a los 14 días de detenerse.",
   "crewmateSendsTo": "para el tripulante",
   "crewmateShowCard": "Mostrar la tarjeta",
   "crewmateSpentBudgetDay": "el presupuesto de {amount} al día de {provider} está agotado hasta {time}",

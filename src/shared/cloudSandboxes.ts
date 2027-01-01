@@ -17,6 +17,9 @@ export const CLOUD_NAMES: Readonly<Record<CloudProvider, string>> = {
   agent37: "Agent37",
 };
 
+/** The providers that delete a stopped machine with its files, 14 days after it stopped (`KEPT_SECONDS`). */
+export const CLOUD_FORGETS: readonly CloudProvider[] = ["e2b", "agent37"];
+
 /** Long enough for a quiet build, and at most the hour E2B's free plan runs a machine for. */
 export const LEASE_MINUTES = [15, 30, 60] as const;
 export const DEFAULT_LEASE_MINUTES = 30;

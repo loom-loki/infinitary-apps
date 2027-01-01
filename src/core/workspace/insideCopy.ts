@@ -35,6 +35,10 @@ export type InsideCopy = {
   home?: boolean;
   /** What it said of `Uncarried.repositories` before it stopped, so that it need not start to say it again. */
   repositories?: readonly string[];
+  /** The same of `leftInside`. */
+  unread?: readonly string[];
+  /** The provider that deletes it, with all it holds, 14 days after it stops. */
+  forgottenBy?: string;
 };
 
 /** What no reading of a copy inside carries. */
@@ -177,39 +181,65 @@ const SUBMODULE = "submodule ";
  * line each. A repository inside the copy comes as its commit alone, so only a
  * submodule whose every commit is where it lives can be made again; any other
  * stays, unless git ignores it as it does build output. One with no commit and
- * no file stops a move alone, since nothing is lost with it. Of the folders,
- * only plain files with a name on one line come, and none in a git folder.
+ * no file stops a move alone, since nothing is lost with it. Git keeps a
+ * submodule's commits once its folder is gone, so `stored` asks each repository
+ * it keeps that no folder uses. Of the folders, only plain files with a name on
+ * one line come, and none in a git folder.
  */
 // i18n-exempt: a shell script run inside
 const INNER = `${GIT}
 shift
 quiet() { git -c safe.directory='*' -c core.quotepath=off "$@" 2>/dev/null; }
 holds() { echo "${REPOSITORY}$1"; echo "${STAYS}$2"; }
+bare() { [ -z "$(find "$1/objects" ! -type d 2>&1 | head -n 1)" ]; }
 empty() {
-  [ -d "$1/.git" ] && [ -z "$(find "$1/.git/objects" ! -type d 2>&1 | head -n 1)" ] &&
+  [ -d "$1/.git" ] && bare "$1/.git" &&
     [ -z "$(find "$1" -path "$1/.git" -prune -o ! -type d -print 2>&1 | head -n 1)" ]
+}
+# A commit its remotes do not have, on a branch, in its saved work or checked out.
+unsent() {
+  quiet "$@" rev-list --max-count=1 HEAD --branches $(quiet "$@" rev-parse --verify --quiet refs/stash) --not --remotes ||
+    echo unread
+}
+stored() {
+  [ ! -e "$1/modules" ] || find "$1/modules" -name HEAD 2>&1 | while IFS= read -r head; do
+    of=\${head%/HEAD}
+    if [ "$of" = "$head" ] || [ ! -e "$head" ]; then
+      holds "\${1#./}/modules" "git cannot read all it keeps of its submodules in \${1#./}/modules"
+      break
+    fi
+    [ -d "$of/objects" ] && ! bare "$of" || continue
+    # Its folder, when there is one, was asked already.
+    if at=$(quiet --git-dir="$of" config core.worktree) &&
+      [ "$(quiet -C "$of/$at" rev-parse --absolute-git-dir)" = "$(cd -- "$of" && pwd -P)" ]; then continue; fi
+    of=\${of#./}
+    [ -z "$(unsent --git-dir="$of" --work-tree=.)" ] ||
+      holds "$of" "its submodule in $of, no longer checked out, holds commits only the sandbox has, which a move cannot carry"
+  done
 }
 find . -name .git -prune -print | while IFS= read -r at; do
   dir=\${at%/.git}
-  [ "$dir" != . ] || continue
+  if [ "$dir" = . ]; then stored "$at"; continue; fi
   if [ "$dir" = "$at" ] || [ ! -e "$at" ]; then holds "$at" "its working copy holds a repository at $at, whose name spans lines"; continue; fi
-  [ -f "$at" ] || [ -e "$at/HEAD" ] || continue
+  shut=
+  [ ! -d "$at" ] || [ -x "$at" ] || shut=1
+  [ -f "$at" ] || [ -e "$at/HEAD" ] || [ "$shut" ] || continue
   name=\${dir##*/}
   over=\${dir%/*}
   dir=\${dir#./}
   ! quiet check-ignore -q -- "./$dir" || continue
   ! quiet -C "$over" check-ignore -q -- "./$name" || continue
-  case $(quiet -C "$over" --literal-pathspecs ls-files --stage -- "./$name") in
+  case $shut$(quiet -C "$over" --literal-pathspecs ls-files --stage -- "./$name") in
     "160000 "*) ;;
     *)
       own="its working copy holds $dir, a repository of its own, which a move cannot carry"
       if empty "./$dir"; then echo "${STAYS}$own"; else holds "$dir" "$own"; fi
       continue ;;
   esac
+  [ ! -d "$at" ] || stored "$at"
   outer=$(quiet -C "$over" --literal-pathspecs status --porcelain --ignore-submodules=none -- "./$name") || outer=unread
   inner=$(quiet -C "$dir" status --porcelain --untracked-files=normal --ignore-submodules=none) || inner=unread
-  saved=$(quiet -C "$dir" rev-parse --verify --quiet refs/stash)
-  own=$(quiet -C "$dir" rev-list --max-count=1 HEAD --branches $saved --not --remotes) || own=unread
+  own=$(unsent -C "$dir")
   if [ -n "$outer$inner" ]; then why="its working copy has changes inside its submodule $dir, which a move cannot carry"
   elif [ -n "$own" ]; then why="its submodule $dir holds commits only the sandbox has, which a move cannot carry"
   else echo "${SUBMODULE}$dir"; continue

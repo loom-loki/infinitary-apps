@@ -198,6 +198,8 @@
   "crewmateReport": "Raport",
   "crewmateRoutedAgain": "Modelu {left} nie ma już na żadnym poziomie w Ustawieniach, więc to zadanie używa teraz modelu {model}",
   "crewmateRunning": "działa…",
+  "crewmateSandboxRepositories": "W piaskownicy w chmurze tego zadania jest repozytorium lub podmoduł Git, którego nie da się przenieść z powrotem razem z pracą: {names}. Dlatego pozostaje wraz z zawartością, a {provider} usuwa ją 14 dni po zatrzymaniu.",
+  "crewmateSandboxUnread": "Git w piaskownicy w chmurze tego zadania nie może odczytać {names}, dlatego pozostaje ona wraz z zawartością, a {provider} usuwa ją 14 dni po zatrzymaniu.",
   "crewmateSendsTo": "do członka załogi",
   "crewmateShowCard": "Pokaż kartę",
   "crewmateSpentBudgetDay": "budżet {amount} dziennie u dostawcy {provider} jest wyczerpany do {time}",

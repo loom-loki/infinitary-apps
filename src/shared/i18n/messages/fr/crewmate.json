@@ -194,6 +194,8 @@
   "crewmateReport": "Rapport",
   "crewmateRoutedAgain": "{left} n’est plus dans aucun niveau des Réglages, donc cette tâche utilise désormais {model}",
   "crewmateRunning": "en cours…",
+  "crewmateSandboxRepositories": "La sandbox cloud de cette tâche contient un dépôt ou un sous-module Git qui ne peut pas revenir avec le travail : {names}. Elle est donc conservée avec son contenu, et {provider} la supprime 14 jours après son arrêt.",
+  "crewmateSandboxUnread": "Dans la sandbox cloud de cette tâche, Git ne peut pas lire {names} ; elle est donc conservée avec son contenu, et {provider} la supprime 14 jours après son arrêt.",
   "crewmateSendsTo": "à l’équipier",
   "crewmateShowCard": "Afficher la carte",
   "crewmateSpentBudgetDay": "le budget de {amount} par jour de {provider} est épuisé jusqu’à {time}",

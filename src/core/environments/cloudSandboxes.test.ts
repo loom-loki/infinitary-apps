@@ -75,6 +75,7 @@ const open = () => {
 const none = {
   connections: () => [],
   name: () => undefined,
+  forgets: () => undefined,
   choose: () => "",
   refusal: () => undefined,
 };

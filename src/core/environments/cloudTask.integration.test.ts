@@ -170,6 +170,7 @@ function environments(): TaskEnvironments {
     cloud: {
       connections: () => ACCOUNTS,
       name: () => "E2B",
+      forgets: () => "E2B",
       refusal: () => undefined,
       choose: () => {
         if (barred) throw new Error(barred);
@@ -487,6 +488,10 @@ describe.skipIf(process.platform === "win32")("a task at a cloud provider", () =
       ];
       for (const way of ways)
         await expect(way(environments())).rejects.toThrow("cannot come home with the work: kit.");
+      // The provider's own limit is part of the reason, since no other word comes when it ends.
+      await expect(environments().close(TASK)).rejects.toThrow(
+        "E2B deletes it 14 days after it stops",
+      );
       expect(await environments().sweep(() => false)).toEqual(["cloud"]);
       expect(standIn.machines.size).toBe(1);
       expect(machineStarts()).toHaveLength(starts);

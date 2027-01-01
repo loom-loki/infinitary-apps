@@ -1,6 +1,7 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  CLOUD_FORGETS,
   CLOUD_NAMES,
   type CloudLimits,
   type CloudProvider,
@@ -21,6 +22,7 @@ import { type CloudConnection, CloudConnectionStore } from "../storage/cloudConn
 import { CloudSpendingStore } from "../storage/cloudSpendingStore";
 import type { AppDatabase } from "../storage/db";
 import type { TaskRecord } from "../storage/taskRecordTypes";
+import { named } from "../workspace/taskClone";
 import { cloudFolder, cloudHosts } from "./cloudDriver";
 import { CLOUD_CONSUMER, cloudKeys } from "./cloudKeys";
 import { GRANT_MS, type MachineTime } from "./cloudMachines";
@@ -140,6 +142,9 @@ export function cloudSandboxes(options: {
   const nameOf = (one: CloudConnection) =>
     standing(one.id, null)?.name ?? one.name ?? CLOUD_NAMES[one.provider];
 
+  const forgets = (provider?: CloudProvider) =>
+    provider && CLOUD_FORGETS.includes(provider) ? CLOUD_NAMES[provider] : undefined;
+
   // A machine that stops by its lease tells nobody, so its row is drawn again as that ends.
   let clock: NodeJS.Timeout | undefined;
   const changed = () => {
@@ -243,6 +248,7 @@ export function cloudSandboxes(options: {
       const one = store.get(id);
       return one ? nameOf(one) : undefined;
     },
+    forgets: (id) => forgets(store.get(id)?.provider),
     choose(taskId) {
       const chosen = choice(taskId);
       if ("refused" in chosen) throw new SaidError(chosen.refused);
@@ -319,15 +325,24 @@ export function cloudSandboxes(options: {
   /** Why a task's work could not come home from there: what the person can change about it, where they can. */
   const stuck = (one: CloudConnection, { tasks: taskIds, repositories }: TasksStay): string => {
     const provider = nameOf(one);
-    const named = (tasks: readonly string[]) =>
+    const keysOf = (tasks: readonly string[]) =>
       formatList(tasks.map((task) => taskOf(task)?.key ?? taskOf(task)?.title ?? task));
-    if (repositories.size)
-      return m.integrationsCloudRemoveStuckRepositories({
-        provider,
-        tasks: named([...repositories.keys()]),
-        names: formatList([...new Set([...repositories.values()].flat())]),
-      });
-    const words = { provider, tasks: named(taskIds) };
+    if (repositories.size) {
+      const held = (open: boolean) => {
+        const those = [...repositories].filter(([task]) => (taskOf(task)?.open ?? false) === open);
+        if (!those.length) return [];
+        const says = open
+          ? m.integrationsCloudRemoveStuckRepositories
+          : m.integrationsCloudRemoveStuckClosed;
+        const tasks = keysOf(those.map(([task]) => task));
+        return says({ provider, tasks, names: named([...new Set(those.flatMap(([, at]) => at))]) });
+      };
+      // Nobody works in a closed task's sandbox, so its way out is another.
+      const why = [held(true), held(false)].flat().join(" ");
+      const until = forgets(one.provider);
+      return until ? m.integrationsCloudRemoveStuckUntil({ why, provider: until }) : why;
+    }
+    const words = { provider, tasks: keysOf(taskIds) };
     const running = new Set(
       spending.running(one.id).map(({ environment }) => taskOfEnvironment(environment)),
     );

@@ -1485,7 +1485,8 @@ The kind is addable where the first mate's computer runs macOS or Linux, and a v
 - **Remove** names the tasks whose work is there and asks.
   Each one's work comes home, the sandboxes this app made are deleted, and then the key, the yeses and the record of cost go.
   Where the provider does not answer or a task's work cannot come home, nothing is forgotten and the row says why (`IntegrationRefusal`, which `remove` in the service lets stop it).
-  When a sandbox holds a git repository or a submodule whose work cannot come home, the row names its folder and its task.
+  When a sandbox holds a git repository or a submodule whose work cannot come home, the row names its task and its folder, up to ten folders.
+  An open task's crew is to save it elsewhere, a closed task is to be discarded, and at E2B and Agent37 the row says that the sandbox is deleted 14 days after it stops.
   When what keeps a stopped sandbox from starting is the pause, Use on or the monthly limit, it names that and the way out.
   A second Remove meanwhile ends as the first one does.
   With a key the provider refuses, Remove goes through only once no task has work there.

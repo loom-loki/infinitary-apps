@@ -206,6 +206,8 @@
   "crewmateReport": "التقرير",
   "crewmateRoutedAgain": "لم يعد {left} في أي مستوى في الإعدادات، لذا تستخدم هذه المهمة الآن {model}",
   "crewmateRunning": "قيد التشغيل…",
+  "crewmateSandboxRepositories": "في البيئة السحابية المعزولة لهذه المهمة مستودع Git أو وحدة فرعية لا يمكن أن تعود مع العمل: {names}. لذلك تبقى بما فيها، ويحذفها {provider} بعد 14 يومًا من توقفها.",
+  "crewmateSandboxUnread": "لا يستطيع Git داخل البيئة السحابية المعزولة لهذه المهمة قراءة {names}، لذلك تبقى بما فيها، ويحذفها {provider} بعد 14 يومًا من توقفها.",
   "crewmateSendsTo": "إلى فرد الطاقم",
   "crewmateShowCard": "عرض البطاقة",
   "crewmateSpentBudgetDay": "نفدت ميزانية {provider} البالغة {amount} في اليوم حتى {time}",

@@ -142,11 +142,11 @@ export function syncTaskClone(
     if (await anotherInPlace(cwd, now.taskId)) throw new AnotherInClonesPlace(cwd);
     const inside = copy ?? (await insideCopyOf(now.taskId));
     const apart = await bringHome(cwd, now, inside);
-    const left = whole && inside ? leftInside(inside.id) : [];
-    if (left.length) throw new CopyHoldsUnreadFiles(left);
+    const left = whole && inside ? (inside.unread ?? leftInside(inside.id)) : [];
+    if (left.length) throw new CopyHoldsUnreadFiles(left, inside?.forgottenBy);
     if (whole === true && inside) {
       const { repositories = (await uncarriedInside(inside)).repositories } = inside;
-      if (repositories.length) throw new CopyHoldsRepositories(repositories);
+      if (repositories.length) throw new CopyHoldsRepositories(repositories, inside.forgottenBy);
     }
     return apart;
   });
@@ -174,22 +174,39 @@ async function anotherInPlace(cwd: string, taskId: string): Promise<boolean> {
 }
 
 const NAMED = 10;
-const named = (paths: readonly string[]) => {
+/** Paths as a refusal names them: the first ten. */
+export const named = (paths: readonly string[]) => {
   const names = paths.slice(0, NAMED).join(", ");
   return paths.length > NAMED ? `${names}, …` : names;
 };
 
 /** The copy inside holds files git there cannot read, so neither it nor its clone may go. */
 export class CopyHoldsUnreadFiles extends SaidError {
-  constructor(left: readonly string[]) {
-    super(saidPart("crewmateContainerUnread", { names: named(left) }));
+  constructor(
+    readonly left: readonly string[],
+    provider?: string,
+  ) {
+    const names = named(left);
+    super(
+      provider
+        ? saidPart("crewmateSandboxUnread", { names, provider })
+        : saidPart("crewmateContainerUnread", { names }),
+    );
   }
 }
 
 /** The copy inside holds repositories whose work comes with no reading, so neither it nor its clone may go. */
 export class CopyHoldsRepositories extends SaidError {
-  constructor(readonly repositories: readonly string[]) {
-    super(saidPart("crewmateContainerRepositories", { names: named(repositories) }));
+  constructor(
+    readonly repositories: readonly string[],
+    provider?: string,
+  ) {
+    const names = named(repositories);
+    super(
+      provider
+        ? saidPart("crewmateSandboxRepositories", { names, provider })
+        : saidPart("crewmateContainerRepositories", { names }),
+    );
   }
 }
 

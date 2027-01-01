@@ -186,6 +186,8 @@
   "crewmateReport": "Báo cáo",
   "crewmateRoutedAgain": "{left} không còn nằm ở mức nào trong Cài đặt nữa, nên tác vụ này hiện dùng {model}",
   "crewmateRunning": "đang chạy…",
+  "crewmateSandboxRepositories": "Sandbox đám mây của tác vụ này có một kho lưu trữ hoặc submodule Git không thể đưa về cùng công việc: {names}. Vì vậy sandbox được giữ lại cùng những gì bên trong, và {provider} xóa nó sau 14 ngày kể từ khi dừng.",
+  "crewmateSandboxUnread": "Git trong sandbox đám mây của tác vụ này không đọc được {names}, nên sandbox được giữ lại cùng những gì bên trong, và {provider} xóa nó sau 14 ngày kể từ khi dừng.",
   "crewmateSendsTo": "tới thủy thủ",
   "crewmateShowCard": "Hiện thẻ",
   "crewmateSpentBudgetDay": "ngân sách {amount} mỗi ngày của {provider} đã hết cho đến {time}",

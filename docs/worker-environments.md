@@ -229,7 +229,12 @@ A task that was inside and opens again where its driver shares a folder has its 
   So does a single file or folder that git inside has no right to read, and the close's failure names it.
   So does a git repository in the copy, or a submodule in it, whose work comes with no reading, and the failure and the closed task's timeline name its folder (`uncarriedInside`).
   What git can read is saved as at any close, but the clone stays with the container, a move to another computer waits, and only a discard lets that file or repository go.
-- **A container that stopped** holds the only copy, so it is started again (`environment/start`), never replaced.
+  A discard ends the container as soon as the clone is gone (`LeftoverPrograms.discarded`).
+- **A container that stays after its task closed** is stopped (`environment/stop`), so it uses no processor or memory, and it keeps its files.
+  The files or repositories it stays for are kept as `home` in `environment.json`, so neither a reading nor a later start of the app starts it to hear the same.
+  When its work could not be read for another reason, each start of the app starts it once, asks and stops it again, and nothing in between does.
+  One that a person started by hand is asked anew.
+- **A container that stopped** holds the only copy, so it is started again (`environment/start`) for its open task, never replaced.
   One that is gone is made again from the mirror, which is as new as the last app command or turn.
   Only the driver's own word that there is no such environment counts as gone; a runtime that does not answer does not.
 
@@ -238,6 +243,7 @@ What does not come back with the work:
 - A git repository made inside the copy, such as a submodule's checkout, comes as the commit it is at, not its files.
   So the container stays for any repository of its own with a file or a commit in it,
   and for a submodule with changes, or with commits, branches or saved work that its remote does not have.
+  Git keeps those commits once the submodule is no longer checked out, so the reason then names the folder in `.git/modules`.
   An empty repository and one git ignores go with the container, as other ignored files do.
 - Staging, hooks, settings and a half-finished merge or rebase stay in the copy, and are lost if it is made again.
 - An edit a person makes in the mirror's folder is replaced at the next reading.
@@ -400,6 +406,8 @@ At boat.dev a port has none until somebody inside opens it, and at Agent37 one a
 Closing a task destroys its machine as it does a container, after its work is home,
 and keeps it for the same files and repositories ("The copy inside").
 Removing its account does too: the account stays, and Remove names the tasks and those repositories.
+For an open task it says to have its crew save them, and for a closed one to discard the task.
+Where the provider deletes a stopped machine after 14 days (`CLOUD_FORGETS`), both the closed task's timeline and Remove say so.
 A machine that stays stops by its lease, and its provider's own limit on a stopped one still holds ("How each is reached").
 A machine whose destroy did not reach the provider is destroyed by the next `sweep`, which asks each provider for this app's own machines.
 Until then it stops by its lease, and E2B and Agent37 delete it `KEPT_SECONDS` later.

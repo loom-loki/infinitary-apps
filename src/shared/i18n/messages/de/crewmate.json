@@ -190,6 +190,8 @@
   "crewmateReport": "Bericht",
   "crewmateRoutedAgain": "{left} ist in den Einstellungen auf keiner Stufe mehr, deshalb nutzt diese Aufgabe jetzt {model}",
   "crewmateRunning": "läuft …",
+  "crewmateSandboxRepositories": "Die Cloud-Sandbox dieser Aufgabe enthält ein Git-Repository oder Submodul, das nicht mit der Arbeit zurückkommen kann: {names}. Deshalb bleibt sie mit ihrem Inhalt bestehen, und {provider} löscht sie 14 Tage nach dem Anhalten.",
+  "crewmateSandboxUnread": "Git in der Cloud-Sandbox dieser Aufgabe kann {names} nicht lesen, deshalb bleibt sie mit ihrem Inhalt bestehen, und {provider} löscht sie 14 Tage nach dem Anhalten.",
   "crewmateSendsTo": "an das Crewmitglied",
   "crewmateShowCard": "Karte anzeigen",
   "crewmateSpentBudgetDay": "das Budget von {amount} pro Tag bei {provider} ist bis {time} aufgebraucht",

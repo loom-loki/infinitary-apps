@@ -1488,7 +1488,12 @@ The home's own working copies and each computer's that runs work go by the same 
   or what is mounted in it,
   said once and told to the first mate (`docs/task-record.md`,
   "After the close answers").
-  A kept copy is listed once in the feed at the next boot here, or, for one on a computer that runs work, at the first contact with that computer since this Mac started, and the person's drop of the closed task removes it on either computer.
+  A kept copy is listed once in the feed at the next boot here,
+  or,
+  for one on a computer that runs work,
+  at the first contact with that computer since this Mac started,
+  and the person's drop of the closed task removes it on either computer,
+  with the container it stayed in.
   A copy on another computer that is kept is tried again the next time that computer is back, and a save or a removal the link cut off is no refusal: nothing is said, and the next contact tries again.
   An answer task's work is saved first like any other task's, and a superseded attempt's is saved even when all of it merged, so its stronger-model retry's brief names a kept ref that exists.
 - **An empty folder** a task left, such as one a failed `worktree add` leaves, holds nothing and is removed on either computer.

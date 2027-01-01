@@ -186,6 +186,8 @@
   "crewmateReport": "回報",
   "crewmateRoutedAgain": "{left} 已不在設定中的任何等級裡，所以這個任務現在改用 {model}",
   "crewmateRunning": "執行中…",
+  "crewmateSandboxRepositories": "此任務的雲端沙盒中有無法隨工作一起取回的 Git 存放庫或子模組：{names}。因此它會連同其中的內容一起保留，但停止滿 14 天後會被 {provider} 刪除。",
+  "crewmateSandboxUnread": "此任務的雲端沙盒中的 Git 無法讀取 {names}，因此它會連同其中的內容一起保留，但停止滿 14 天後會被 {provider} 刪除。",
   "crewmateSendsTo": "給船員",
   "crewmateShowCard": "顯示卡片",
   "crewmateSpentBudgetDay": "{provider} 每天 {amount} 的預算已用完，{time} 重設",

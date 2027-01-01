@@ -576,6 +576,29 @@ export class LeftoverPrograms {
     noteLeftovers(this.options.tasks, taskId, { stops, programs: [], holders: "checked" });
   }
 
+  /**
+   * The person discarded a closed task's copy that had stayed: with the copy
+   * gone, nothing its container holds is waited for, so the container goes now.
+   * One that cannot is told as its close tells it, and never stops the
+   * discard, since the next start tries again.
+   */
+  async discarded(taskId: string): Promise<void> {
+    let name: string | undefined;
+    try {
+      const environment = await this.options.environments?.closing(taskId);
+      name = environment?.name;
+      await environment?.close();
+    } catch (caught) {
+      this.options.log?.(
+        // i18n-exempt: a log line
+        `could not end what ${taskId} ran in: ${caught instanceof Error ? caught.message : String(caught)}`,
+      );
+      if (name === undefined) return;
+      const stops = [{ label: name, outcome: "failed" as const }];
+      noteLeftovers(this.options.tasks, taskId, { stops, programs: [], holders: "checked" });
+    }
+  }
+
   settled(taskId: string): Promise<void> {
     return this.sweeps.get(taskId) ?? Promise.resolve();
   }

@@ -186,6 +186,8 @@
   "crewmateReport": "汇报",
   "crewmateRoutedAgain": "{left} 已不在设置中的任何级别里，所以这个任务现在改用 {model}",
   "crewmateRunning": "运行中…",
+  "crewmateSandboxRepositories": "此任务的云沙盒中有无法随工作一起取回的 Git 仓库或子模块：{names}。因此它会连同其中的内容一起保留，但停止满 14 天后会被 {provider} 删除。",
+  "crewmateSandboxUnread": "此任务的云沙盒中的 Git 无法读取 {names}，因此它会连同其中的内容一起保留，但停止满 14 天后会被 {provider} 删除。",
   "crewmateSendsTo": "发给船员",
   "crewmateShowCard": "显示卡片",
   "crewmateSpentBudgetDay": "{provider} 每天 {amount} 的预算已用完，{time} 重置",
